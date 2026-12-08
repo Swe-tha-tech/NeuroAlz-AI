@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caregiver Reports | NeuroAlz AI</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .reports-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Filter Controls */
+        .controls-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem 1.75rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .patient-dropdown {
+            padding: 0.65rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 0.95rem;
+            background-color: var(--surface);
+            color: var(--text-primary);
+            min-width: 240px;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .patient-dropdown:focus {
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(82, 119, 215, 0.15);
+        }
+
+        .period-toggle-group {
+            display: inline-flex;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+        }
+
+        .period-btn {
+            padding: 0.65rem 1.25rem;
+            border: none;
+            background: transparent;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .period-btn:hover {
+            background: var(--surface);
+            color: var(--brand-primary);
+        }
+
+        .period-btn.active {
+            background: var(--brand-primary);
+            color: #ffffff;
+        }
+
+        /* Disclaimer Banner */
+        .disclaimer-banner {
+            background-color: var(--brand-soft);
+            border-left: 4px solid var(--brand-primary);
+            padding: 1rem 1.25rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .disclaimer-banner i {
+            color: var(--brand-primary);
+            font-size: 1.1rem;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        /* Patient Header Banner */
+        .patient-header-banner {
+            background: linear-gradient(135deg, var(--brand-primary) 0%, #3d5fb5 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: var(--radius-lg);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .patient-header-banner h2 {
+            font-size: 1.4rem;
+            margin: 0 0 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .patient-code-tag {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.2rem 0.6rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .period-indicator {
+            font-size: 0.85rem;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Summary Stat Cards Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.2s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--brand-primary);
+        }
+
+        .stat-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            flex-shrink: 0;
+        }
+
+        .stat-icon.blue { background: var(--brand-soft); color: var(--brand-primary); }
+        .stat-icon.green { background: #dcfce7; color: var(--status-success); }
+        .stat-icon.amber { background: #fef3c7; color: var(--status-warning); }
+        .stat-icon.purple { background: var(--lavender-soft); color: #7c3aed; }
+
+        .stat-info h4 {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0 0 0.35rem;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.1;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-subtext {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Report Section Card */
+        .report-section {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .section-header h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-header h3 i {
+            color: var(--brand-primary);
+        }
+
+        /* Metric Counters Row */
+        .metric-badges-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric-badge {
+            flex: 1;
+            min-width: 130px;
+            background: var(--bg-primary);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .metric-badge .num {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-badge .lbl {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-badge.taken { border-color: #bbf7d0; background: #f0fdf4; }
+        .metric-badge.taken .num { color: var(--status-success); }
+
+        .metric-badge.skipped { border-color: #fde68a; background: #fffbeb; }
+        .metric-badge.skipped .num { color: var(--status-warning); }
+
+        .metric-badge.missed { border-color: #fecaca; background: var(--blush-soft); }
+        .metric-badge.missed .num { color: var(--status-error); }
+
+        .metric-badge.pending { border-color: var(--border-color); background: var(--bg-primary); }
+        .metric-badge.pending .num { color: var(--text-secondary); }
+
+        /* Progress Bar */
+        .progress-container {
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .multi-progress-bar {
+            height: 12px;
+            border-radius: var(--radius-full);
+            background-color: var(--border-color);
+            display: flex;
+            overflow: hidden;
+        }
+
+        .progress-segment {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .seg-taken { background-color: var(--status-success); }
+        .seg-skipped { background-color: var(--status-warning); }
+        .seg-missed { background-color: var(--status-error); }
+        .seg-pending { background-color: #94a3b8; }
+
+        .progress-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 0.75rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Activity Breakdown Pills */
+        .activity-type-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .activity-type-pill {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.75rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .activity-type-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .activity-type-count {
+            background: var(--brand-primary);
+            color: white;
+            padding: 0.15rem 0.6rem;
+            border-radius: var(--radius-full);
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        /* Timeline list */
+        .timeline-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .timeline-entry {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .timeline-entry:last-child {
+            border-bottom: none;
+        }
+
+        .timeline-entry-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-md);
+            background: var(--brand-soft);
+            color: var(--brand-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+        }
+
+        .timeline-entry-content {
+            flex: 1;
+        }
+
+        .timeline-entry-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .timeline-entry-desc {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 0.35rem;
+            line-height: 1.4;
+        }
+
+        .timeline-entry-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* Memory summary cards */
+        .summary-box {
+            background: var(--bg-primary);
+            border-left: 4px solid var(--brand-primary);
+            border-radius: 0 var(--radius-md) var(--radius-md) 0;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border-color);
+            border-left-width: 4px;
+        }
+
+        .summary-box-header {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .summary-box-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* Safety zone status banner */
+        .safety-status-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.25rem 1.5rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .safety-status-box.safe {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: var(--status-success);
+        }
+
+        .safety-status-box.danger {
+            background-color: var(--blush-soft);
+            border: 1px solid #fecaca;
+            color: var(--status-error);
+        }
+
+        .safety-status-box.neutral {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        /* Empty State */
+        .empty-section-note {
+            padding: 2.5rem;
+            text-align: center;
+            background: var(--bg-primary);
+            border-radius: var(--radius-md);
+            border: 1px dashed var(--border-color);
+            color: var(--text-muted);
+        }
+
+        .empty-section-note i {
+            font-size: 2rem;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+
+        .empty-section-note p {
+            font-size: 0.95rem;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <p>Caregiver Workspace</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/caregiver/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/caregiver/patients"><i class="fa-solid fa-users"></i> My Patients</a></li>
+            <li><a href="/caregiver/activities"><i class="fa-solid fa-chart-line"></i> Activities</a></li>
+            <li><a href="/caregiver/medications"><i class="fa-solid fa-pills"></i> Medications</a></li>
+            <li><a href="/caregiver/location-alerts"><i class="fa-solid fa-location-dot"></i> Location Alerts</a></li>
+            <li><a href="/caregiver/reports" class="active"><i class="fa-solid fa-file-medical"></i> Reports</a></li>
+            <li><a href="/caregiver/people-approval"><i class="fa-solid fa-user-check"></i> People Approval</a></li>
+            <li><a href="/caregiver/geofence"><i class="fa-solid fa-map-location-dot"></i> Safety Zone</a></li>
+            <li><a href="/caregiver/link-patient"><i class="fa-solid fa-link"></i> Link Patient</a></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section" style="margin-bottom: 1.5rem;">
+            <div class="welcome-text">
+                <h1>Caregiver Reports</h1>
+                <p>Consolidated monitoring analytics, adherence trends, and safety events for your linked patients.</p>
+            </div>
+        </section>
+
+        <div class="reports-container">
+
+            <!-- Non-diagnostic Notice -->
+            <div class="disclaimer-banner">
+                <i class="fa-solid fa-shield-heart"></i>
+                <div>
+                    <strong>Caregiver Monitoring Notice:</strong>
+                    This report compiles routine in-app activity, self-reported medication logs, perimeter geofence events, and memory conversations. It is intended solely for day-to-day caregiving and does not constitute medical advice or clinical diagnosis.
+                </div>
+            </div>
+
+            <!-- Case 1: No Linked Patients -->
+            <div th:if="${!hasLinkedPatients}" class="card" style="text-align: center; padding: 4rem 2rem;">
+                <div class="empty-state-icon" style="margin: 0 auto 1.5rem;">
+                    <i class="fa-solid fa-user-plus"></i>
+                </div>
+                <h3 style="margin-bottom: 0.5rem; font-size: 1.35rem; color: var(--text-primary);">No Patients Linked Yet</h3>
+                <p style="color: var(--text-muted); margin-bottom: 2rem; max-width: 480px; margin-left: auto; margin-right: auto;">
+                    Connect your account to a patient using their unique Patient Code to access adherence logs and health activity summaries.
+                </p>
+                <a href="/caregiver/link-patient" class="btn btn-primary" style="display: inline-flex; width: auto;">
+                    <i class="fa-solid fa-link"></i> Link a Patient
+                </a>
+            </div>
+
+            <!-- Case 2: Patients Linked -->
+            <div th:if="${hasLinkedPatients}">
+
+                <!-- Filter Controls Card -->
+                <div class="controls-card">
+                    <div class="filter-group">
+                        <label class="filter-label" for="patientSelect">
+                            <i class="fa-solid fa-user"></i> Patient:
+                        </label>
+                        <select id="patientSelect" class="patient-dropdown" onchange="onPatientChange(this.value)">
+                            <option th:each="p : ${patients}"
+                                    th:value="${p.id}"
+                                    th:text="${p.fullName + ' (' + p.patientCode + ')'}"
+                                    th:selected="${p.id == selectedPatientId}">
+                                John Doe (PT-1234)
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <span class="filter-label">
+                            <i class="fa-solid fa-calendar-days"></i> Period:
+                        </span>
+                        <div class="period-toggle-group">
+                            <a th:href="@{/caregiver/reports(patientId=${selectedPatientId}, days=7)}"
+                               class="period-btn"
+                               th:classappend="${days == 7} ? 'active' : ''"
+                               id="btn7Days">
+                                Last 7 Days
+                            </a>
+                            <a th:href="@{/caregiver/reports(patientId=${selectedPatientId}, days=30)}"
+                               class="period-btn"
+                               th:classappend="${days == 30} ? 'active' : ''"
+                               id="btn30Days">
+                                Last 30 Days
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Report Content Section -->
+                <div th:if="${report != null}" id="reportContent">
+
+                    <!-- Patient and Period Banner -->
+                    <div class="patient-header-banner">
+                        <div>
+                            <h2>
+                                <i class="fa-solid fa-circle-user"></i>
+                                <span th:text="${report.patientName}">Patient Name</span>
+                                <span class="patient-code-tag" th:text="${report.patientCode}">PT-0000</span>
+                            </h2>
+                            <p style="opacity: 0.9; margin: 0; font-size: 0.85rem;">
+                                Patient activity, medication adherence, and safety metrics
+                            </p>
+                        </div>
+                        <div class="period-indicator">
+                            <i class="fa-regular fa-calendar"></i>
+                            <span th:text="${report.reportPeriod}">2026-10-04 to 2026-10-11 (7 days)</span>
+                        </div>
+                    </div>
+
+                    <!-- Top Level Quick Stats Grid -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon blue">
+                                <i class="fa-solid fa-pills"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h4>Medication Adherence</h4>
+                                <div class="stat-value">
+                                    <span th:if="${report.medicationAdherence.hasData}"
+                                          th:text="${report.medicationAdherence.adherencePercentage + '%'}">85.0%</span>
+                                    <span th:unless="${report.medicationAdherence.hasData}" style="font-size: 1.1rem; color: var(--text-muted);">No Data</span>
+                                </div>
+                                <div class="stat-subtext" th:text="${report.medicationAdherence.takenCount + ' of ' + report.medicationAdherence.totalScheduled + ' doses taken'}">
+                                    0 of 0 doses taken
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon green">
+                                <i class="fa-solid fa-chart-line"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h4>Total Activities</h4>
+                                <div class="stat-value" th:text="${report.activitySummary.totalCount}">0</div>
+                                <div class="stat-subtext">Recorded care events</div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon purple">
+                                <i class="fa-solid fa-comments"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h4>Conversations</h4>
+                                <div class="stat-value" th:text="${report.conversationSummary.totalConversations}">0</div>
+                                <div class="stat-subtext">Processed memory logs</div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon" th:classappend="${report.safetySummary.hasActiveAlert} ? 'amber' : 'blue'">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h4>Safety Perimeter</h4>
+                                <div class="stat-value" style="font-size: 1.25rem;">
+                                    <span th:if="${report.safetySummary.hasActiveAlert}" style="color: var(--status-error);">Alert Active</span>
+                                    <span th:unless="${report.safetySummary.hasActiveAlert}" style="color: var(--status-success);">Inside Boundary</span>
+                                </div>
+                                <div class="stat-subtext" th:text="${report.safetySummary.safetyZoneExits + ' exits during period'}">
+                                    0 exits during period
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION A: MEDICATION ADHERENCE -->
+                    <div class="report-section" id="medicationSection">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-prescription-bottle-medical"></i> Section A: Medication Adherence</h3>
+                            <span th:if="${report.medicationAdherence.hasData}" class="badge badge-success" th:text="${report.medicationAdherence.adherencePercentage + '% Adherence'}">85%</span>
+                            <span th:unless="${report.medicationAdherence.hasData}" class="badge badge-neutral">No Schedule Data</span>
+                        </div>
+
+                        <div th:unless="${report.medicationAdherence.hasData}" class="empty-section-note">
+                            <i class="fa-solid fa-notes-medical"></i>
+                            <p th:text="${report.medicationAdherence.statusNote}">Insufficient data: No scheduled medications recorded for this period.</p>
+                        </div>
+
+                        <div th:if="${report.medicationAdherence.hasData}">
+                            <div class="metric-badges-row">
+                                <div class="metric-badge">
+                                    <span class="num" th:text="${report.medicationAdherence.totalScheduled}">0</span>
+                                    <span class="lbl">Total Scheduled</span>
+                                </div>
+                                <div class="metric-badge taken">
+                                    <span class="num" th:text="${report.medicationAdherence.takenCount}">0</span>
+                                    <span class="lbl">Taken</span>
+                                </div>
+                                <div class="metric-badge skipped">
+                                    <span class="num" th:text="${report.medicationAdherence.skippedCount}">0</span>
+                                    <span class="lbl">Skipped</span>
+                                </div>
+                                <div class="metric-badge missed">
+                                    <span class="num" th:text="${report.medicationAdherence.missedCount}">0</span>
+                                    <span class="lbl">Missed</span>
+                                </div>
+                                <div class="metric-badge pending">
+                                    <span class="num" th:text="${report.medicationAdherence.pendingCount}">0</span>
+                                    <span class="lbl">Pending</span>
+                                </div>
+                            </div>
+
+                            <div class="progress-container" th:if="${report.medicationAdherence.totalScheduled > 0}">
+                                <div class="progress-label-row">
+                                    <span>Adherence Distribution</span>
+                                    <span th:text="${report.medicationAdherence.adherencePercentage + '% Taken'}">85% Taken</span>
+                                </div>
+                                <div class="multi-progress-bar">
+                                    <div class="progress-segment seg-taken"
+                                         th:style="'width: ' + (${report.medicationAdherence.takenCount * 100.0 / report.medicationAdherence.totalScheduled}) + '%;'"
+                                         th:title="'Taken: ' + ${report.medicationAdherence.takenCount}"></div>
+                                    <div class="progress-segment seg-skipped"
+                                         th:style="'width: ' + (${report.medicationAdherence.skippedCount * 100.0 / report.medicationAdherence.totalScheduled}) + '%;'"
+                                         th:title="'Skipped: ' + ${report.medicationAdherence.skippedCount}"></div>
+                                    <div class="progress-segment seg-missed"
+                                         th:style="'width: ' + (${report.medicationAdherence.missedCount * 100.0 / report.medicationAdherence.totalScheduled}) + '%;'"
+                                         th:title="'Missed: ' + ${report.medicationAdherence.missedCount}"></div>
+                                    <div class="progress-segment seg-pending"
+                                         th:style="'width: ' + (${report.medicationAdherence.pendingCount * 100.0 / report.medicationAdherence.totalScheduled}) + '%;'"
+                                         th:title="'Pending: ' + ${report.medicationAdherence.pendingCount}"></div>
+                                </div>
+                                <div class="progress-legend">
+                                    <div class="legend-item"><span class="legend-dot seg-taken"></span> Taken</div>
+                                    <div class="legend-item"><span class="legend-dot seg-skipped"></span> Skipped</div>
+                                    <div class="legend-item"><span class="legend-dot seg-missed"></span> Missed</div>
+                                    <div class="legend-item"><span class="legend-dot seg-pending"></span> Pending / Upcoming</div>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive" th:if="${!report.medicationAdherence.recentLogs.isEmpty()}">
+                                <h4 style="font-size: 0.95rem; color: var(--text-primary); margin-bottom: 0.75rem; font-weight: 600;">
+                                    Scheduled Medication Occurrences
+                                </h4>
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Medication</th>
+                                            <th>Dosage</th>
+                                            <th>Scheduled Date</th>
+                                            <th>Scheduled Time</th>
+                                            <th>Status</th>
+                                            <th>Responded At</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="log : ${report.medicationAdherence.recentLogs}">
+                                            <td style="font-weight: 600;" th:text="${log.medicationName}">Donepezil</td>
+                                            <td th:text="${log.dosage}">10mg</td>
+                                            <td th:text="${log.scheduledDate}">2026-10-11</td>
+                                            <td th:text="${log.scheduledTime}">08:00</td>
+                                            <td>
+                                                <span class="badge"
+                                                      th:classappend="${log.status == 'TAKEN' ? 'badge-success' : (log.status == 'SKIPPED' ? 'badge-warning' : (log.status == 'MISSED' ? 'badge-danger' : 'badge-neutral'))}"
+                                                      th:text="${log.status}">
+                                                    TAKEN
+                                                </span>
+                                            </td>
+                                            <td th:text="${log.respondedAt != null ? #temporals.format(log.respondedAt, 'yyyy-MM-dd HH:mm') : '-'}">-</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION B: PATIENT ACTIVITY -->
+                    <div class="report-section" id="activitySection">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-person-walking"></i> Section B: Patient Activity</h3>
+                            <span class="badge badge-success" th:text="${report.activitySummary.totalCount + ' Total Events'}">0 Events</span>
+                        </div>
+
+                        <div th:unless="${report.activitySummary.hasData}" class="empty-section-note">
+                            <i class="fa-solid fa-chart-simple"></i>
+                            <p>No activity events recorded for this patient in the selected period.</p>
+                        </div>
+
+                        <div th:if="${report.activitySummary.hasData}">
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                                <i class="fa-solid fa-filter"></i> Meaningful interactions and events. Routine coordinate telemetry pings are excluded from summary count.
+                            </div>
+
+                            <h4 style="font-size: 0.95rem; color: var(--text-primary); margin-bottom: 0.75rem; font-weight: 600;">
+                                Activity Distribution by Category
+                            </h4>
+                            <div class="activity-type-grid">
+                                <div class="activity-type-pill" th:each="entry : ${report.activitySummary.countsByType}">
+                                    <span class="activity-type-name">
+                                        <i class="fa-solid fa-check-circle" style="color: var(--status-success);"></i>
+                                        <span th:text="${#strings.replace(entry.key, '_', ' ')}">LOGIN</span>
+                                    </span>
+                                    <span class="activity-type-count" th:text="${entry.value}">1</span>
+                                </div>
+                            </div>
+
+                            <h4 style="font-size: 0.95rem; color: var(--text-primary); margin-bottom: 0.75rem; font-weight: 600;">
+                                Recent Activity Timeline
+                            </h4>
+                            <ul class="timeline-list">
+                                <li class="timeline-entry" th:each="act : ${report.activitySummary.recentActivities}">
+                                    <div class="timeline-entry-icon">
+                                        <i class="fa-solid"
+                                           th:classappend="${act.activityType.contains('GAME') ? 'fa-puzzle-piece' : (act.activityType.contains('MEDICATION') ? 'fa-pills' : (act.activityType.contains('SAFETY') ? 'fa-shield-halved' : (act.activityType.contains('CONVERSATION') ? 'fa-microphone' : (act.activityType.contains('PHOTO') || act.activityType.contains('ALBUM') ? 'fa-image' : 'fa-clock'))))}">
+                                        </i>
+                                    </div>
+                                    <div class="timeline-entry-content">
+                                        <div class="timeline-entry-title" th:text="${act.title}">Title</div>
+                                        <div class="timeline-entry-desc" th:text="${act.description}">Description</div>
+                                        <div class="timeline-entry-time">
+                                            <i class="fa-regular fa-clock"></i>
+                                            <span th:text="${#temporals.format(act.createdAt, 'yyyy-MM-dd HH:mm')}">2026-10-11 12:00</span>
+                                            <span style="margin: 0 6px;">&bull;</span>
+                                            <span th:text="${act.typeDisplay}" style="font-weight: 600;">Type</span>
+                                        </div>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- SECTION C: CONVERSATION & MEMORY SUMMARY -->
+                    <div class="report-section" id="conversationSection">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-brain"></i> Section C: Conversation & Memory Summary</h3>
+                            <span class="badge badge-neutral" th:text="${report.conversationSummary.totalConversations + ' Conversations'}">0 Conversations</span>
+                        </div>
+
+                        <div style="background: var(--brand-soft); border-left: 4px solid var(--brand-primary); padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.85rem; color: var(--text-primary); margin-bottom: 1.25rem;">
+                            <i class="fa-solid fa-circle-info" style="color: var(--brand-primary); margin-right: 0.35rem;"></i>
+                            <strong>Non-Clinical Scope:</strong> Summaries below are compiled solely from spoken memory transcripts. They do not invent clinical metrics, assess dementia staging, or diagnose patients.
+                        </div>
+
+                        <div th:unless="${report.conversationSummary.hasData}" class="empty-section-note">
+                            <i class="fa-solid fa-comment-slash"></i>
+                            <p>No conversation recordings or memory summaries available for this patient in the selected period.</p>
+                        </div>
+
+                        <div th:if="${report.conversationSummary.hasData}">
+                            <div th:if="${!report.conversationSummary.recentConversationDates.isEmpty()}" style="margin-bottom: 1.5rem;">
+                                <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">
+                                    Recent Conversation Dates
+                                </h4>
+                                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                                    <span th:each="d : ${report.conversationSummary.recentConversationDates}"
+                                          style="background: var(--brand-soft); color: var(--brand-primary); padding: 0.3rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.8rem; font-weight: 600;">
+                                        <i class="fa-regular fa-calendar"></i> <span th:text="${d}">2026-10-11</span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div th:if="${!report.conversationSummary.mainSummaries.isEmpty()}" style="margin-bottom: 1.5rem;">
+                                <h4 style="font-size: 0.95rem; color: var(--text-primary); margin-bottom: 0.75rem; font-weight: 600;">
+                                    <i class="fa-solid fa-book-bookmark" style="color: var(--brand-primary);"></i> Consolidated Memory Profiles
+                                </h4>
+                                <div class="summary-box" th:each="ms : ${report.conversationSummary.mainSummaries}">
+                                    <div class="summary-box-header">
+                                        <span>
+                                            <i class="fa-solid fa-user-tag" style="color: var(--brand-primary); margin-right: 0.35rem;"></i>
+                                            <strong th:text="${ms.personName}">Sarah</strong>
+                                            <span style="font-weight: normal; color: var(--text-muted);" th:text="'(' + ${ms.relationship} + ')'">(Daughter)</span>
+                                        </span>
+                                        <span class="badge badge-success">Consolidated Summary</span>
+                                    </div>
+                                    <div class="summary-box-text" th:text="${ms.summary}">
+                                        Summary content...
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div th:if="${!report.conversationSummary.recentConversations.isEmpty()}">
+                                <h4 style="font-size: 0.95rem; color: var(--text-primary); margin-bottom: 0.75rem; font-weight: 600;">
+                                    <i class="fa-solid fa-comments" style="color: var(--brand-primary);"></i> Recent Conversation Sessions
+                                </h4>
+                                <div class="summary-box" style="border-left-color: var(--status-success);" th:each="rc : ${report.conversationSummary.recentConversations}">
+                                    <div class="summary-box-header">
+                                        <span style="font-size: 0.9rem;">
+                                            <i class="fa-solid fa-user" style="color: var(--brand-primary); margin-right: 0.35rem;"></i>
+                                            <strong th:text="${rc.personName}">Person</strong>
+                                        </span>
+                                        <span style="font-size: 0.8rem; color: var(--text-muted);" th:text="${#temporals.format(rc.createdAt, 'yyyy-MM-dd HH:mm')}">
+                                            2026-10-11 10:30
+                                        </span>
+                                    </div>
+                                    <div class="summary-box-text" th:text="${rc.summary}">
+                                        Conversation summary text...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION D: SAFETY SUMMARY -->
+                    <div class="report-section" id="safetySection">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-shield-halved"></i> Section D: Safety & Geofencing Summary</h3>
+                            <span th:if="${report.safetySummary.hasActiveAlert}" class="badge badge-danger">Active Alert</span>
+                            <span th:unless="${report.safetySummary.hasActiveAlert}" class="badge badge-success">Normal</span>
+                        </div>
+
+                        <div class="safety-status-box"
+                             th:classappend="${report.safetySummary.hasActiveAlert} ? 'danger' : (${report.safetySummary.geofenceConfigured} ? 'safe' : 'neutral')">
+                            <div>
+                                <strong style="font-size: 0.95rem;">
+                                    <i class="fa-solid" th:classappend="${report.safetySummary.hasActiveAlert} ? 'fa-triangle-exclamation' : 'fa-circle-check'"></i>
+                                    Perimeter Status:
+                                </strong>
+                                <span th:text="${report.safetySummary.activeAlertMessage}">Patient is within safe zone</span>
+                            </div>
+                            <div th:if="${report.safetySummary.geofenceConfigured}">
+                                <span style="font-size: 0.85rem; font-weight: 600;">
+                                    Configured Radius: <span th:text="${report.safetySummary.geofenceRadius + 'm'}">100m</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="metric-badges-row">
+                            <div class="metric-badge" th:classappend="${report.safetySummary.safetyZoneExits > 0} ? 'skipped' : ''">
+                                <span class="num" th:text="${report.safetySummary.safetyZoneExits}">0</span>
+                                <span class="lbl">Safety Zone Exits</span>
+                            </div>
+                            <div class="metric-badge taken">
+                                <span class="num" th:text="${report.safetySummary.safetyZoneReturns}">0</span>
+                                <span class="lbl">Safe Returns</span>
+                            </div>
+                            <div class="metric-badge">
+                                <span class="num" th:text="${report.safetySummary.geofenceConfigured ? 'Active' : 'Not Set'}">Active</span>
+                                <span class="lbl">Geofence Status</span>
+                            </div>
+                        </div>
+
+                        <div th:if="${!report.safetySummary.recentAlerts.isEmpty()}">
+                            <h4 style="font-size: 0.95rem; color: var(--text-primary); margin-bottom: 0.75rem; font-weight: 600;">
+                                Safety Zone Alert Events
+                            </h4>
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Triggered Time</th>
+                                            <th>Status</th>
+                                            <th>Distance from Center</th>
+                                            <th>Allowed Radius</th>
+                                            <th>Resolution</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="alert : ${report.safetySummary.recentAlerts}">
+                                            <td th:text="${#temporals.format(alert.createdAt, 'yyyy-MM-dd HH:mm')}">2026-10-11 09:15</td>
+                                            <td>
+                                                <span class="badge"
+                                                      th:classappend="${alert.active} ? 'badge-danger' : 'badge-success'"
+                                                      th:text="${alert.active ? 'ACTIVE ALERT' : 'RESOLVED'}">
+                                                    RESOLVED
+                                                </span>
+                                            </td>
+                                            <td th:text="${#numbers.formatDecimal(alert.distanceMeters, 1, 1) + ' m'}">150.0 m</td>
+                                            <td th:text="${#numbers.formatDecimal(alert.radiusMeters, 1, 1) + ' m'}">100.0 m</td>
+                                            <td th:text="${alert.resolvedAt != null ? 'Resolved at ' + #temporals.format(alert.resolvedAt, 'HH:mm') : (alert.active ? 'Ongoing' : 'Resolved')}">
+                                                Resolved
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div th:if="${report.safetySummary.recentAlerts.isEmpty() && report.safetySummary.geofenceConfigured}" style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.75rem;">
+                            <i class="fa-solid fa-check" style="color: var(--status-success);"></i> No perimeter breach events occurred during this reporting period.
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        function onPatientChange(patientId) {
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('patientId', patientId);
+            window.location.href = currentUrl.toString();
+        }
+    </script>
+</body>
+</html>

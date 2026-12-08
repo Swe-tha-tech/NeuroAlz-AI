@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' | NeuroAlz AI'">Feature in Development | NeuroAlz AI</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            background-color: var(--bg-primary);
+        }
+
+        .placeholder-box {
+            background: var(--surface);
+            border-radius: var(--radius-xl);
+            border: 1px solid var(--border-color);
+            padding: 3rem 2.5rem;
+            max-width: 520px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .placeholder-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: var(--radius-full);
+            background: var(--brand-soft);
+            color: var(--brand-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto 1.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="placeholder-box">
+        <div class="placeholder-icon">
+            <i class="fa-solid fa-compass-drafting"></i>
+        </div>
+        <h1 th:text="${pageTitle}" style="font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin: 0 0 0.5rem;">Feature Overview</h1>
+        <p th:text="${pageDescription}" style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; margin: 0 0 1.5rem;">This capability is currently being prepared with care and precision.</p>
+        
+        <div style="margin-bottom: 2rem; padding: 0.85rem 1.25rem; background-color: var(--brand-soft); border-radius: var(--radius-md); color: var(--brand-primary); font-weight: 600; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.5rem;">
+            <i class="fa-regular fa-clock"></i> Coming in the upcoming feature update
+        </div>
+
+        <div>
+            <a th:href="${backUrl}" class="btn btn-primary" style="display: inline-flex; width: auto;">
+                <i class="fa-solid fa-arrow-left"></i> Return to Dashboard
+            </a>
+        </div>
+    </div>
+
+</body>
+</html>

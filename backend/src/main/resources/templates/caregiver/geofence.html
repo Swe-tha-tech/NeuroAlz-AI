@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Safety Zone | NeuroAlz AI</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .patient-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .patient-card {
+            background: var(--surface);
+            padding: 1.5rem;
+            border-radius: var(--radius-lg);
+            border: 2px solid var(--border-color);
+            text-align: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .patient-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--brand-primary);
+            box-shadow: var(--shadow-md);
+        }
+
+        .patient-card.selected {
+            border-color: var(--brand-primary);
+            background: var(--brand-soft);
+        }
+
+        .patient-card-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: var(--radius-full);
+            background: var(--lavender-soft);
+            color: var(--brand-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin: 0 auto 1rem;
+        }
+
+        .patient-card.selected .patient-card-avatar {
+            background: var(--brand-primary);
+            color: #ffffff;
+        }
+
+        .patient-card h3 {
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .config-panel {
+            display: none;
+            background: var(--surface);
+            padding: 2rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .config-panel.active {
+            display: block;
+        }
+
+        .config-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .config-header h2 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .status-badge {
+            padding: 0.4rem 1rem;
+            border-radius: var(--radius-full);
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .status-active { background: #dcfce7; color: var(--status-success); border: 1px solid #bbf7d0; }
+        .status-inactive { background: #f1f5f9; color: var(--text-muted); border: 1px solid var(--border-color); }
+
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .preset-btn {
+            padding: 0.6rem 0.5rem;
+            border: 1px solid var(--border-color);
+            background: var(--surface);
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .preset-btn:hover {
+            border-color: var(--brand-primary);
+            color: var(--brand-primary);
+        }
+
+        .preset-btn.active {
+            background: var(--brand-primary);
+            color: #ffffff;
+            border-color: var(--brand-primary);
+        }
+
+        .map-diagram {
+            background: linear-gradient(180deg, #F9FBFE 0%, #EDF3FA 100%);
+            border: 2px dashed var(--border-color);
+            border-radius: var(--radius-lg);
+            height: 320px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .circle-visual {
+            width: 170px;
+            height: 170px;
+            background: rgba(82, 119, 215, 0.12);
+            border: 2px solid var(--brand-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 0 0 16px rgba(82, 119, 215, 0.05);
+            animation: pulse-ring 3s infinite ease-in-out;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.97); opacity: 0.9; }
+            50% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(0.97); opacity: 0.9; }
+        }
+
+        .center-dot {
+            width: 14px;
+            height: 14px;
+            background: var(--brand-primary);
+            border-radius: 50%;
+            box-shadow: 0 0 0 5px rgba(82, 119, 215, 0.3);
+        }
+
+        .map-labels {
+            position: absolute;
+            bottom: 1.25rem;
+            background: var(--surface);
+            padding: 0.5rem 1.25rem;
+            border-radius: var(--radius-full);
+            box-shadow: var(--shadow-sm);
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+
+        .status-box-inside {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .status-box-outside {
+            background: var(--blush-soft);
+            border: 2px solid var(--status-error);
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <p>Caregiver Workspace</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/caregiver/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/caregiver/patients"><i class="fa-solid fa-users"></i> My Patients</a></li>
+            <li><a href="/caregiver/activities"><i class="fa-solid fa-chart-line"></i> Activities</a></li>
+            <li><a href="/caregiver/medications"><i class="fa-solid fa-pills"></i> Medications</a></li>
+            <li><a href="/caregiver/location-alerts"><i class="fa-solid fa-location-dot"></i> Location Alerts</a></li>
+            <li><a href="/caregiver/reports"><i class="fa-solid fa-file-medical"></i> Reports</a></li>
+            <li><a href="/caregiver/people-approval"><i class="fa-solid fa-user-check"></i> People Approval</a></li>
+            <li><a href="/caregiver/geofence" class="active"><i class="fa-solid fa-map-location-dot"></i> Safety Zone</a></li>
+            <li><a href="/caregiver/link-patient"><i class="fa-solid fa-link"></i> Link Patient</a></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <div class="page-header">
+            <h1>Patient Safety Zone</h1>
+            <p>Establish a protective geofence boundary and receive real-time notifications if your loved one wanders outside.</p>
+        </div>
+
+        <div id="alert-box" class="alert"></div>
+
+        <div class="card" style="margin-bottom: 2rem;">
+            <div class="card-header" style="border: none; padding-bottom: 0;">
+                <div>
+                    <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0;">Select Patient</h2>
+                    <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.25rem;">Choose a linked patient to review or configure their perimeter boundary.</p>
+                </div>
+            </div>
+            <div class="patient-grid" id="patient-grid">
+                <div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 2rem;">Loading linked patients...</div>
+            </div>
+        </div>
+
+        <div class="config-panel" id="config-panel">
+            <div class="config-header">
+                <div>
+                    <h2>Safety Zone: <span id="patient-name-display" style="color: var(--brand-primary);"></span></h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">Adjust perimeter boundary coordinates and safety radius</p>
+                </div>
+                <div id="status-badge" class="status-badge status-inactive">
+                    <i class="fa-solid fa-circle" style="font-size: 0.6rem;"></i> Safety Zone: Inactive
+                </div>
+            </div>
+            
+            <!-- Caregiver Safety Status Display -->
+            <div id="caregiver-status-container" style="display: none; margin-bottom: 2rem;">
+                <h3 style="margin-top: 0; margin-bottom: 1rem; color: var(--text-primary); font-size: 1.1rem; font-weight: 600;">Current Safety Status</h3>
+                <div id="caregiver-status-content">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem;">
+                <div>
+                    <button type="button" class="btn btn-secondary" onclick="useCurrentLocation()" style="width: 100%; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                        <i class="fa-solid fa-location-crosshairs"></i> Use My Current Location as Center
+                    </button>
+
+                    <div class="form-group">
+                        <label for="latitude" class="form-label">Center Latitude (°)</label>
+                        <input type="number" id="latitude" class="form-control" step="any" placeholder="e.g. 37.774929" min="-90" max="90">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="longitude" class="form-label">Center Longitude (°)</label>
+                        <input type="number" id="longitude" class="form-control" step="any" placeholder="e.g. -122.419416" min="-180" max="180">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Perimeter Radius</label>
+                        <div class="preset-grid">
+                            <button type="button" class="preset-btn" onclick="setRadius(100)">100 m</button>
+                            <button type="button" class="preset-btn active" onclick="setRadius(250)" id="default-radius-btn">250 m</button>
+                            <button type="button" class="preset-btn" onclick="setRadius(500)">500 m</button>
+                            <button type="button" class="preset-btn" onclick="setRadius(1000)">1 km</button>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <input type="number" id="radius" class="form-control" value="250" min="1" max="10000" oninput="clearPresets()">
+                            <span style="color: var(--text-secondary); font-size: 0.9rem; font-weight: 500;">meters</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="map-diagram">
+                        <div style="position: absolute; top: 1rem; color: var(--text-secondary); font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="fa-solid fa-shield-halved" style="color: var(--brand-primary);"></i> Safety Zone Radius Representation
+                        </div>
+                        <div class="circle-visual">
+                            <div class="center-dot"></div>
+                        </div>
+                        <div class="map-labels">
+                            <i class="fa-solid fa-location-dot" style="color: var(--brand-primary); margin-right: 0.35rem;"></i> Center • <span id="radius-label">Radius: 250 m</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color); flex-wrap: wrap;">
+                <button type="button" class="btn btn-primary" onclick="saveSafetyZone()">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Safety Zone
+                </button>
+                <button type="button" class="btn btn-primary" id="btn-enable" onclick="toggleZone(true)" style="display: none; background: var(--status-success);">
+                    <i class="fa-solid fa-toggle-on"></i> Enable Zone
+                </button>
+                <button type="button" class="btn btn-secondary" id="btn-disable" onclick="toggleZone(false)" style="display: none; color: var(--status-error); border-color: #fecaca;">
+                    <i class="fa-solid fa-toggle-off"></i> Disable Zone
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        let selectedPatientId = null;
+
+        document.addEventListener('DOMContentLoaded', loadPatients);
+
+        function showAlert(msg, isError = false) {
+            const box = document.getElementById('alert-box');
+            box.textContent = msg;
+            box.className = 'alert active ' + (isError ? 'alert-error' : 'alert-success');
+            setTimeout(() => { box.classList.remove('active'); }, 5000);
+        }
+
+        function loadPatients() {
+            fetch('/api/caregiver/patients')
+                .then(res => res.json())
+                .then(data => {
+                    const grid = document.getElementById('patient-grid');
+                    grid.innerHTML = '';
+                    if (!data || data.length === 0) {
+                        grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 2rem;">No linked patients found. Use "Link Patient" to connect.</div>';
+                        return;
+                    }
+
+                    data.forEach(patient => {
+                        const card = document.createElement('div');
+                        card.className = 'patient-card';
+                        card.id = 'patient-card-' + patient.id;
+                        card.innerHTML = `
+                            <div class="patient-card-avatar">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                            <h3>${patient.name}</h3>
+                            <button type="button" class="btn btn-secondary" style="width: 100%; font-size: 0.85rem; padding: 0.5rem;">Configure Zone</button>
+                        `;
+                        card.onclick = () => selectPatient(patient.id, patient.name);
+                        grid.appendChild(card);
+                    });
+                })
+                .catch(err => {
+                    console.error(err);
+                    showAlert('Unable to load linked patients.', true);
+                });
+        }
+
+        function selectPatient(id, name) {
+            selectedPatientId = id;
+            
+            document.querySelectorAll('.patient-card').forEach(c => c.classList.remove('selected'));
+            const selectedCard = document.getElementById('patient-card-' + id);
+            if (selectedCard) selectedCard.classList.add('selected');
+            
+            document.getElementById('patient-name-display').textContent = name;
+            document.getElementById('config-panel').classList.add('active');
+            
+            fetch('/api/geofence/patient/' + id)
+                .then(res => {
+                    if (res.ok) return res.json();
+                    if (res.status === 404) return null;
+                    throw new Error('Error loading zone');
+                })
+                .then(data => {
+                    if (data) {
+                        document.getElementById('latitude').value = data.latitude;
+                        document.getElementById('longitude').value = data.longitude;
+                        setRadius(data.radiusMeters, true);
+                        updateStatus(data.enabled);
+                        fetchCaregiverSafetyStatus();
+                    } else {
+                        showAlert('No safety zone configured yet. Please set coordinates and radius.');
+                        document.getElementById('latitude').value = '';
+                        document.getElementById('longitude').value = '';
+                        setRadius(250, true);
+                        updateStatus(false, true);
+                        document.getElementById('caregiver-status-container').style.display = 'none';
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    showAlert('Unable to load the safety zone.', true);
+                });
+        }
+
+        function updateStatus(enabled, isNew = false) {
+            const badge = document.getElementById('status-badge');
+            const btnEn = document.getElementById('btn-enable');
+            const btnDis = document.getElementById('btn-disable');
+            
+            if (isNew) {
+                badge.innerHTML = '<i class="fa-solid fa-circle" style="font-size: 0.6rem;"></i> Safety Zone: Not Configured';
+                badge.className = 'status-badge status-inactive';
+                btnEn.style.display = 'none';
+                btnDis.style.display = 'none';
+                return;
+            }
+
+            if (enabled) {
+                badge.innerHTML = '<i class="fa-solid fa-circle" style="font-size: 0.6rem;"></i> Safety Zone: Active';
+                badge.className = 'status-badge status-active';
+                btnEn.style.display = 'none';
+                btnDis.style.display = 'inline-flex';
+            } else {
+                badge.innerHTML = '<i class="fa-solid fa-circle" style="font-size: 0.6rem;"></i> Safety Zone: Inactive';
+                badge.className = 'status-badge status-inactive';
+                btnEn.style.display = 'inline-flex';
+                btnDis.style.display = 'none';
+            }
+        }
+
+        function useCurrentLocation() {
+            if (!navigator.geolocation) {
+                showAlert("Your browser doesn't support geolocation.", true);
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    document.getElementById('latitude').value = position.coords.latitude.toFixed(6);
+                    document.getElementById('longitude').value = position.coords.longitude.toFixed(6);
+                    showAlert("Location coordinates captured successfully.");
+                },
+                (error) => {
+                    if (error.code === error.PERMISSION_DENIED) {
+                        showAlert("Location permission was not granted. Please allow location access or enter coordinates manually.", true);
+                    } else {
+                        showAlert("Current location could not be detected. Please enter coordinates manually.", true);
+                    }
+                }
+            );
+        }
+
+        function setRadius(meters, fromLoad = false) {
+            document.getElementById('radius').value = meters;
+            document.getElementById('radius-label').textContent = 'Radius: ' + meters + ' m';
+            
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            
+            if (meters === 100 || meters === 250 || meters === 500 || meters === 1000) {
+                document.querySelector(`.preset-btn[onclick="setRadius(${meters})"]`)?.classList.add('active');
+            }
+        }
+
+        function clearPresets() {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('radius-label').textContent = 'Radius: ' + document.getElementById('radius').value + ' m';
+        }
+
+        function saveSafetyZone() {
+            if (!selectedPatientId) return;
+
+            const lat = parseFloat(document.getElementById('latitude').value);
+            const lng = parseFloat(document.getElementById('longitude').value);
+            const radius = parseFloat(document.getElementById('radius').value);
+
+            if (isNaN(lat) || lat < -90 || lat > 90) {
+                showAlert("Invalid latitude. Must be between -90 and 90.", true);
+                return;
+            }
+            if (isNaN(lng) || lng < -180 || lng > 180) {
+                showAlert("Invalid longitude. Must be between -180 and 180.", true);
+                return;
+            }
+            if (isNaN(radius) || radius <= 0 || radius > 10000) {
+                showAlert("Invalid radius. Must be greater than 0 and maximum 10,000 meters.", true);
+                return;
+            }
+
+            fetch('/api/geofence/patient/' + selectedPatientId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    latitude: lat,
+                    longitude: lng,
+                    radiusMeters: radius
+                })
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Save failed');
+                return res.json();
+            })
+            .then(data => {
+                showAlert("Safety zone saved successfully.");
+                updateStatus(data.enabled);
+                fetchCaregiverSafetyStatus();
+            })
+            .catch(err => {
+                console.error(err);
+                showAlert("Unable to save safety zone. Please try again.", true);
+            });
+        }
+
+        function toggleZone(enable) {
+            if (!selectedPatientId) return;
+            const action = enable ? 'enable' : 'disable';
+            
+            fetch(`/api/geofence/patient/${selectedPatientId}/${action}`, {
+                method: 'POST'
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Toggle failed');
+                return res.json();
+            })
+            .then(data => {
+                updateStatus(data.enabled);
+                showAlert(`Safety zone ${enable ? 'enabled' : 'disabled'} successfully.`);
+                fetchCaregiverSafetyStatus();
+            })
+            .catch(err => {
+                console.error(err);
+                showAlert(`Unable to ${action} the safety zone. Please try again.`, true);
+            });
+        }
+        
+        function fetchCaregiverSafetyStatus() {
+            if (!selectedPatientId) return;
+            
+            fetch(`/api/geofence/status/${selectedPatientId}`)
+                .then(res => {
+                    if (res.ok) return res.json();
+                    throw new Error("Failed to get status");
+                })
+                .then(data => {
+                    const container = document.getElementById('caregiver-status-container');
+                    const content = document.getElementById('caregiver-status-content');
+                    container.style.display = 'block';
+                    
+                    if (data.status === 'NO_GEOFENCE') {
+                        content.innerHTML = `
+                            <div style="background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; text-align: center;">
+                                <i class="fa-solid fa-circle-question" style="font-size: 1.5rem; color: var(--text-muted); margin-bottom: 0.5rem;"></i>
+                                <div style="font-weight: 600; color: var(--text-primary);">No Safety Zone Configured</div>
+                                <p style="color: var(--text-muted); margin: 0.25rem 0 0; font-size: 0.9rem;">Please define center coordinates and radius above.</p>
+                            </div>
+                        `;
+                    } else if (data.status === 'TRACKING_UNAVAILABLE') {
+                        content.innerHTML = `
+                            <div style="background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; text-align: center;">
+                                <i class="fa-solid fa-location-slash" style="font-size: 1.5rem; color: var(--text-muted); margin-bottom: 0.5rem;"></i>
+                                <div style="font-weight: 600; color: var(--text-primary);">Location Unavailable</div>
+                                <p style="color: var(--text-muted); margin: 0.25rem 0 0; font-size: 0.9rem;">The patient device has not broadcasted location updates recently.</p>
+                            </div>
+                        `;
+                    } else if (data.status === 'INSIDE') {
+                        content.innerHTML = `
+                            <div class="status-box-inside">
+                                <i class="fa-solid fa-circle-check" style="font-size: 2rem; color: var(--status-success); margin-bottom: 0.5rem;"></i>
+                                <div style="font-weight: 700; color: var(--status-success); font-size: 1.25rem;">Inside Safe Boundary</div>
+                                <p style="color: var(--text-secondary); margin: 0.25rem 0 0; font-size: 0.9rem;">Patient is verified to be within the safe perimeter.</p>
+                            </div>
+                        `;
+                    } else if (data.status === 'OUTSIDE') {
+                        content.innerHTML = `
+                            <div class="status-box-outside">
+                                <i class="fa-solid fa-triangle-exclamation" style="font-size: 2rem; color: var(--status-error); margin-bottom: 0.5rem;"></i>
+                                <div style="font-weight: 700; color: var(--status-error); font-size: 1.25rem; margin-bottom: 0.5rem;">Safety Zone Breach Alert</div>
+                                <p style="color: var(--text-primary); margin-bottom: 1rem; font-weight: 500; font-size: 0.95rem;">Patient's reported position is currently outside the safe perimeter.</p>
+                                
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: left; background: var(--surface); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid #fecaca;">
+                                    <div>
+                                        <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Distance From Boundary</div>
+                                        <div style="font-weight: 700; color: var(--status-error); font-size: 1.15rem;">${Math.round(data.distanceMeters)} m</div>
+                                    </div>
+                                    <div>
+                                        <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Safe Radius</div>
+                                        <div style="font-weight: 700; color: var(--text-primary); font-size: 1.15rem;">${Math.round(data.radiusMeters)} m</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                })
+                .catch(err => {
+                    console.error("Error getting status", err);
+                    document.getElementById('caregiver-status-container').style.display = 'none';
+                });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>People Approval | NeuroAlz AI Caregiver</title>
+    <meta name="description" content="Review and verify familiar faces added by linked patients.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .approval-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .people-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 24px;
+        }
+
+        .person-card {
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            display: flex;
+            flex-direction: column;
+            transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+        }
+
+        .person-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .person-image {
+            width: 100%;
+            height: 240px;
+            object-fit: cover;
+            background-color: var(--surface-soft-blue);
+        }
+
+        .person-info {
+            padding: 24px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .person-info h3 {
+            margin: 0 0 6px 0;
+            color: var(--text-primary);
+            font-size: 1.3rem;
+        }
+
+        .person-info p {
+            margin: 0 0 6px 0;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .patient-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface-soft-blue);
+            color: var(--brand-primary);
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            font-size: 0.8rem;
+            margin-bottom: 12px;
+            font-weight: 700;
+            align-self: flex-start;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            padding: 0 24px 24px 24px;
+        }
+
+        .btn-approve {
+            flex: 1;
+            background-color: var(--success-main);
+            color: #FFFFFF;
+            border: none;
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.92rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 42px;
+            transition: background-color var(--transition-fast);
+        }
+
+        .btn-approve:hover { background-color: #256629; }
+
+        .btn-reject {
+            flex: 1;
+            background-color: var(--surface-card);
+            color: var(--error-main);
+            border: 1.5px solid var(--error-border);
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.92rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 42px;
+            transition: background-color var(--transition-fast);
+        }
+
+        .btn-reject:hover { background-color: var(--error-bg); }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Caregiver Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-user-doctor"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Caregiver</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/caregiver/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/caregiver/patients"><i class="fa-solid fa-users"></i> My Patients</a></li>
+            <li><a href="/caregiver/activities"><i class="fa-solid fa-chart-line"></i> Activities</a></li>
+            <li><a href="/caregiver/medications"><i class="fa-solid fa-pills"></i> Medications</a></li>
+            <li><a href="/caregiver/location-alerts"><i class="fa-solid fa-location-dot"></i> Location Alerts</a></li>
+            <li><a href="/caregiver/reports"><i class="fa-solid fa-file-medical"></i> Reports</a></li>
+            <li><a href="/caregiver/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li>
+                <a href="/caregiver/people-approval" class="active">
+                    <i class="fa-solid fa-user-check"></i> People Approval
+                </a>
+            </li>
+            <li><a href="/caregiver/geofence"><i class="fa-solid fa-map-location-dot"></i> Safety Zone</a></li>
+            <li><a href="/caregiver/link-patient"><i class="fa-solid fa-link"></i> Link Patient</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section">
+            <div class="welcome-text">
+                <h1>Familiar Faces Verification</h1>
+                <p>Verify identities submitted by patients before enabling automated facial recognition.</p>
+            </div>
+            <div class="stat-badge">
+                <i class="fa-solid fa-shield-check"></i> Identity Safety
+            </div>
+        </section>
+
+        <div class="approval-container">
+            <div id="peopleList" class="people-grid" aria-live="polite">
+                <!-- People cards rendered via JS -->
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+
+        async function fetchPendingPeople() {
+            try {
+                const res = await fetch('/api/caregiver/people/pending');
+                if (res.ok) {
+                    const people = await res.json();
+                    renderPeople(people);
+                } else {
+                    console.error("Failed to load pending people");
+                }
+            } catch (err) {
+                console.error("Error fetching people", err);
+            }
+        }
+
+        function renderPeople(people) {
+            const container = document.getElementById('peopleList');
+            container.innerHTML = '';
+            
+            if (people.length === 0) {
+                container.innerHTML = `
+                    <div class="placeholder-container" style="grid-column: 1 / -1; padding: 48px;">
+                        <i class="fa-solid fa-circle-check" style="color: var(--success-main); background: var(--success-bg); font-size: 3rem; width: 72px; height: 72px; margin-bottom: 16px;"></i>
+                        <h3>All caught up!</h3>
+                        <p>There are no pending familiar face approvals from your linked patients.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            people.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'person-card';
+                
+                const imgSrc = p.imageFilename ? `/uploads/family-photos/${p.imageFilename}` : '/images/brain.png';
+                
+                card.innerHTML = `
+                    <img src="${imgSrc}" class="person-image" alt="Photo of ${escapeHtml(p.name)}" onerror="this.src='/images/brain.png'">
+                    <div class="person-info">
+                        <span class="patient-tag"><i class="fa-solid fa-user"></i> Patient: ${escapeHtml(p.patientCode)}</span>
+                        <h3>${escapeHtml(p.name)}</h3>
+                        <p><strong>Relationship:</strong> ${escapeHtml(p.relationship)}</p>
+                        ${p.description ? `<p style="flex-grow: 1;">${escapeHtml(p.description)}</p>` : '<div style="flex-grow: 1;"></div>'}
+                        <div style="margin-top: 14px; margin-bottom: 6px;">
+                            <a href="/caregiver/person-profile/${p.id}" class="card-btn card-btn-outline" style="text-align: center; font-size: 0.88rem; padding: 7px 12px; min-height: 36px;">
+                                <i class="fa-solid fa-circle-info"></i> View Details
+                            </a>
+                        </div>
+                    </div>
+                    <div class="action-buttons">
+                        <button type="button" class="btn-approve" onclick="approvePerson(${p.id})"><i class="fa-solid fa-check"></i> Approve</button>
+                        <button type="button" class="btn-reject" onclick="rejectPerson(${p.id})"><i class="fa-solid fa-xmark"></i> Reject</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        async function approvePerson(id) {
+            if (!confirm("Are you sure you want to approve this person for face recognition?")) return;
+            try {
+                const res = await fetch(`/api/caregiver/people/${id}/approve`, { method: 'POST' });
+                if (res.ok) {
+                    fetchPendingPeople();
+                } else {
+                    alert('Error approving person');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Network error');
+            }
+        }
+
+        async function rejectPerson(id) {
+            if (!confirm("Are you sure you want to reject this person?")) return;
+            try {
+                const res = await fetch(`/api/caregiver/people/${id}/reject`, { method: 'POST' });
+                if (res.ok) {
+                    fetchPendingPeople();
+                } else {
+                    alert('Error rejecting person');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Network error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', fetchPendingPeople);
+    </script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | NeuroAlz AI</title>
+    <meta name="description" content="View and manage your patient profile details and contact information.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .profile-container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        .profile-card {
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+        }
+
+        .profile-header-card {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .profile-avatar-large {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--brand-primary), #759BFF);
+            color: #FFFFFF;
+            font-size: 2.2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            box-shadow: 0 6px 16px rgba(82, 119, 215, 0.25);
+        }
+
+        .profile-name {
+            font-size: 1.4rem;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .patient-code-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background-color: var(--surface-soft-blue);
+            color: var(--brand-primary);
+            padding: 6px 16px;
+            border-radius: var(--radius-pill);
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            border: 1px solid rgba(82, 119, 215, 0.2);
+        }
+
+        .account-meta-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            width: 100%;
+            text-align: left;
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 18px;
+        }
+
+        .account-meta-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            font-size: 0.9rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .account-meta-item:last-child {
+            border-bottom: none;
+        }
+
+        .meta-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .meta-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .form-section-title {
+            font-size: 1.25rem;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .form-help {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+            display: block;
+        }
+
+        .note-card {
+            background-color: var(--surface-soft-blue);
+            border-left: 4px solid var(--brand-primary);
+            padding: 14px 18px;
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            margin-bottom: 24px;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .profile-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Patient Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Patient</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/patient/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/patient/people"><i class="fa-solid fa-users"></i> People</a></li>
+            <li><a href="/patient/mind-games"><i class="fa-solid fa-gamepad"></i> Mind Games</a></li>
+            <li><a href="/patient/reminders"><i class="fa-solid fa-pills"></i> Reminders</a></li>
+            <li><a href="/patient/progress"><i class="fa-solid fa-chart-line"></i> Progress</a></li>
+            <li><a href="/patient/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/patient/location"><i class="fa-solid fa-location-crosshairs"></i> Location Tracking</a></li>
+            <li><a href="/patient/profile" class="active"><i class="fa-solid fa-user"></i> Profile</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <!-- Welcome Section -->
+        <section class="welcome-section">
+            <div class="welcome-text">
+                <h1>My Profile</h1>
+                <p>View your account information and manage your contact details.</p>
+            </div>
+            <div class="patient-badge">
+                <i class="fa-solid fa-id-card"></i> Patient ID: <span th:text="${patientCode}">PAT000</span>
+            </div>
+        </section>
+
+        <div class="profile-container">
+
+            <!-- Feedback Alerts -->
+            <div th:if="${success}" class="alert-banner alert-success" role="status">
+                <i class="fa-solid fa-circle-check"></i>
+                <span th:text="${success}">Profile updated successfully.</span>
+            </div>
+
+            <div th:if="${error}" class="alert-banner alert-error" role="alert">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span th:text="${error}">An error occurred.</span>
+            </div>
+
+            <div class="profile-grid">
+
+                <!-- Left Column: Account Overview -->
+                <div class="profile-card profile-header-card">
+                    <div class="profile-avatar-large">
+                        <span th:text="${#strings.substring(fullName, 0, 1)}">P</span>
+                    </div>
+                    <h2 class="profile-name" th:text="${fullName}">Patient Name</h2>
+                    
+                    <div class="patient-code-pill">
+                        <i class="fa-solid fa-id-card"></i>
+                        <span th:text="${patientCode}">PAT1001</span>
+                    </div>
+
+                    <ul class="account-meta-list">
+                        <li class="account-meta-item">
+                            <span class="meta-label">Account Role</span>
+                            <span class="meta-value">Patient</span>
+                        </li>
+                        <li class="account-meta-item">
+                            <span class="meta-label">Sign-in Email</span>
+                            <span class="meta-value" th:text="${email}">patient@example.com</span>
+                        </li>
+                        <li class="account-meta-item">
+                            <span class="meta-label">Member Since</span>
+                            <span class="meta-value" th:text="${formattedCreatedAt}">October 10, 2026</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Right Column: Personal & Contact Details Form -->
+                <div class="profile-card">
+                    <h3 class="form-section-title">
+                        <i class="fa-solid fa-user-pen"></i> Personal Information
+                    </h3>
+
+                    <form action="/patient/profile" method="POST">
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="fullName">Full Name</label>
+                            <input type="text" id="fullName" name="fullName" class="form-control" 
+                                   th:value="${fullName}" required maxlength="100">
+                            <small class="form-help">Your display name shown across your dashboard.</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="phone">Contact Phone Number</label>
+                            <input type="tel" id="phone" name="phone" class="form-control" 
+                                   th:value="${phone}" placeholder="e.g. +1 (555) 012-3456" maxlength="20">
+                            <small class="form-help">Optional phone number for reaching you or your caregivers.</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="email">Account Email</label>
+                            <input type="email" id="email" class="form-control" th:value="${email}" readonly style="background-color: var(--bg-primary); color: var(--text-secondary); cursor: not-allowed;">
+                            <small class="form-help"><i class="fa-solid fa-lock"></i> Account email is fixed for login security.</small>
+                        </div>
+
+                        <div class="note-card">
+                            <i class="fa-solid fa-circle-info" style="color: var(--brand-primary); margin-right: 6px;"></i>
+                            <strong>Emergency Contact Coordination:</strong>
+                            Emergency contacts are coordinated through your linked caregiver and phone contact details.
+                        </div>
+
+                        <button type="submit" class="card-btn" style="width: auto; padding: 12px 28px;">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Profile Changes
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+    </script>
+</body>
+</html>

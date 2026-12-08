@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Tracking | NeuroAlz AI</title>
+    <meta name="description" content="Share your safe location with designated caregivers.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .tracking-panel {
+            background: var(--surface-card);
+            padding: 40px 32px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            text-align: center;
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        .status-circle {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            background: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px auto;
+            font-size: 2.8rem;
+            color: var(--text-muted);
+            border: 2px solid var(--border-subtle);
+            transition: all var(--transition-normal);
+        }
+
+        .status-circle.active {
+            background: var(--success-bg);
+            color: var(--success-main);
+            border-color: var(--success-border);
+            box-shadow: 0 0 0 10px rgba(46, 125, 50, 0.12);
+            animation: pulse-ring 2s infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(46, 125, 50, 0.25); }
+            70% { box-shadow: 0 0 0 16px rgba(46, 125, 50, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(46, 125, 50, 0); }
+        }
+
+        .status-text {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 24px;
+        }
+
+        .location-info {
+            background: var(--bg-primary);
+            border-radius: var(--radius-sm);
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            text-align: left;
+            display: none;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .location-info.active {
+            display: block;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .info-row:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.92rem;
+        }
+
+        .info-value {
+            color: var(--text-primary);
+            font-weight: 700;
+            font-family: monospace, sans-serif;
+            font-size: 1.05rem;
+        }
+
+        .btn-start {
+            background: var(--brand-primary);
+            color: #FFFFFF;
+        }
+        .btn-start:hover {
+            background: var(--brand-hover);
+        }
+
+        .btn-stop {
+            background: var(--error-main);
+            color: #FFFFFF;
+            display: none;
+        }
+        .btn-stop:hover {
+            background: #B71C1C;
+        }
+
+        .alert-box {
+            padding: 14px 18px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 20px;
+            display: none;
+            text-align: left;
+            font-size: 0.92rem;
+        }
+        .alert-box.active { display: flex; align-items: center; gap: 10px; }
+        .alert-error { background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); }
+        .alert-info { background: var(--surface-soft-blue); color: var(--brand-primary); border: 1px solid rgba(82, 119, 215, 0.25); }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Patient Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Patient</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/patient/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/patient/people"><i class="fa-solid fa-users"></i> People</a></li>
+            <li><a href="/patient/mind-games"><i class="fa-solid fa-gamepad"></i> Mind Games</a></li>
+            <li><a href="/patient/reminders"><i class="fa-solid fa-pills"></i> Reminders</a></li>
+            <li><a href="/patient/progress"><i class="fa-solid fa-chart-line"></i> Progress</a></li>
+            <li><a href="/patient/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/patient/location" class="active"><i class="fa-solid fa-location-crosshairs"></i> Location Tracking</a></li>
+            <li><a href="/patient/profile"><i class="fa-solid fa-user"></i> Profile</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section">
+            <div class="welcome-text">
+                <h1>Location Tracking & Safety</h1>
+                <p>Share your real-time location with your designated caregiver for peace of mind.</p>
+            </div>
+            <div class="patient-badge">
+                <i class="fa-solid fa-shield-heart"></i> Safety Zone
+            </div>
+        </section>
+
+        <div class="tracking-panel">
+            <div id="alert-box" class="alert-box"></div>
+
+            <div id="status-circle" class="status-circle">
+                <i class="fa-solid fa-location-crosshairs"></i>
+            </div>
+            
+            <div id="status-text" class="status-text">Tracking Inactive</div>
+
+            <div id="location-info" class="location-info">
+                <div class="info-row">
+                    <span class="info-label">Latitude</span>
+                    <span class="info-value" id="val-lat">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Longitude</span>
+                    <span class="info-value" id="val-lng">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Last Updated</span>
+                    <span class="info-value" id="val-time" style="font-family: inherit; font-size: 0.95rem;">--</span>
+                </div>
+            </div>
+            
+            <!-- Safety Status Section -->
+            <div id="safety-status-container" class="location-info" style="margin-top: 1rem;">
+                <h3 style="margin-top: 0; color: var(--text-primary); font-size: 1.15rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem; margin-bottom: 1rem;">Safety Zone Status</h3>
+                
+                <div id="safety-status-content" style="text-align: center; margin-bottom: 1rem;">
+                    <div id="safety-status-icon" style="font-size: 2.2rem; margin-bottom: 0.5rem;">⚪</div>
+                    <div id="safety-status-text" style="font-weight: 700; font-size: 1.2rem; margin-bottom: 0.25rem; color: var(--text-primary);">Waiting for location update...</div>
+                    <div id="safety-status-notified" style="color: var(--error-main); font-size: 0.9rem; font-weight: 600; display: none;">Your caregiver has been notified.</div>
+                </div>
+
+                <div class="info-row" id="row-distance" style="display: none;">
+                    <span class="info-label">Current distance from center</span>
+                    <span class="info-value"><span id="val-dist">--</span> meters</span>
+                </div>
+                <div class="info-row" id="row-radius" style="display: none;">
+                    <span class="info-label">Safety zone perimeter</span>
+                    <span class="info-value"><span id="val-rad">--</span> meters</span>
+                </div>
+            </div>
+
+            <button id="btn-start" class="card-btn btn-start" onclick="startTracking()">
+                <i class="fa-solid fa-play"></i> Start Location Tracking
+            </button>
+            
+            <button id="btn-stop" class="card-btn btn-stop" onclick="stopTracking()">
+                <i class="fa-solid fa-stop"></i> Stop Location Tracking
+            </button>
+        </div>
+    </main>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const patientId = /*[[${userId}]]*/ '0';
+        /*]]>*/
+        
+        let watchId = null;
+        let lastSendTime = 0;
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+
+        function showAlert(msg, type = 'error') {
+            const box = document.getElementById('alert-box');
+            box.textContent = msg;
+            box.className = `alert-box active alert-${type}`;
+        }
+
+        function hideAlert() {
+            const box = document.getElementById('alert-box');
+            box.classList.remove('active');
+        }
+
+        function startTracking() {
+            hideAlert();
+            if (!navigator.geolocation) {
+                showAlert("Geolocation is not supported by your browser.", "error");
+                return;
+            }
+
+            document.getElementById('status-text').textContent = "Requesting location access...";
+
+            watchId = navigator.geolocation.watchPosition(
+                handlePositionSuccess,
+                handlePositionError,
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+
+            document.getElementById('btn-start').style.display = 'none';
+            document.getElementById('btn-stop').style.display = 'inline-flex';
+            document.getElementById('status-circle').classList.add('active');
+            document.getElementById('location-info').classList.add('active');
+        }
+
+        function stopTracking() {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+
+            document.getElementById('btn-start').style.display = 'inline-flex';
+            document.getElementById('btn-stop').style.display = 'none';
+            document.getElementById('status-circle').classList.remove('active');
+            document.getElementById('location-info').classList.remove('active');
+            document.getElementById('status-text').textContent = "Tracking Inactive";
+            
+            // Reset safety status section
+            document.getElementById('safety-status-container').classList.remove('active');
+            document.getElementById('safety-status-icon').textContent = "⚪";
+            document.getElementById('safety-status-text').textContent = "Waiting for your current location.";
+            document.getElementById('safety-status-text').style.color = "var(--text-primary)";
+            document.getElementById('safety-status-notified').style.display = "none";
+            document.getElementById('row-distance').style.display = "none";
+            document.getElementById('row-radius').style.display = "none";
+
+            showAlert("Location tracking has stopped.", "info");
+        }
+
+        function handlePositionSuccess(pos) {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const time = new Date(pos.timestamp).toLocaleTimeString();
+
+            document.getElementById('val-lat').textContent = lat.toFixed(6);
+            document.getElementById('val-lng').textContent = lng.toFixed(6);
+            document.getElementById('val-time').textContent = time;
+            document.getElementById('status-text').textContent = "Location Active & Sharing";
+
+            const now = Date.now();
+            if (now - lastSendTime > 15000) { // Send every 15 seconds max
+                lastSendTime = now;
+                sendLocationToServer(lat, lng);
+            }
+        }
+
+        function handlePositionError(err) {
+            let msg = "An error occurred while tracking location.";
+            switch(err.code) {
+                case err.PERMISSION_DENIED:
+                    msg = "Location permission denied. Please allow location access in your browser settings.";
+                    break;
+                case err.POSITION_UNAVAILABLE:
+                    msg = "Location information is currently unavailable.";
+                    break;
+                case err.TIMEOUT:
+                    msg = "Location request timed out. Retrying...";
+                    break;
+            }
+            showAlert(msg, "error");
+            if (err.code === err.PERMISSION_DENIED) {
+                stopTracking();
+            }
+        }
+
+        async function sendLocationToServer(lat, lng) {
+            try {
+                const response = await fetch('/api/patient/location', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        latitude: lat,
+                        longitude: lng
+                    })
+                });
+
+                if (!response.ok) {
+                    console.error("Failed to send location update to server");
+                    return;
+                }
+
+                // Query safety status immediately after sending location
+                checkSafetyStatus();
+            } catch (err) {
+                console.error("Network error while sending location:", err);
+            }
+        }
+
+        async function checkSafetyStatus() {
+            try {
+                const response = await fetch(`/api/patient/${patientId}/safety-status`);
+                if (!response.ok) {
+                    return;
+                }
+                const data = await response.json();
+                updateSafetyUI(data);
+            } catch (err) {
+                console.error("Failed to fetch safety status:", err);
+            }
+        }
+
+        function updateSafetyUI(data) {
+            const container = document.getElementById('safety-status-container');
+            const icon = document.getElementById('safety-status-icon');
+            const text = document.getElementById('safety-status-text');
+            const notified = document.getElementById('safety-status-notified');
+            const rowDist = document.getElementById('row-distance');
+            const valDist = document.getElementById('val-dist');
+            const rowRad = document.getElementById('row-radius');
+            const valRad = document.getElementById('val-rad');
+
+            container.classList.add('active');
+
+            if (data.status === 'CONFIGURING') {
+                icon.textContent = "⚙️";
+                text.textContent = "Caregiver is setting up your safety zone.";
+                text.style.color = "var(--text-secondary)";
+                notified.style.display = "none";
+                rowDist.style.display = "none";
+                rowRad.style.display = "none";
+            } else if (data.status === 'SAFE') {
+                icon.textContent = "🟢";
+                text.textContent = "You are inside your safe area.";
+                text.style.color = "var(--success-main)";
+                notified.style.display = "none";
+                
+                if (data.distanceMeters !== undefined && data.distanceMeters !== null) {
+                    rowDist.style.display = "flex";
+                    valDist.textContent = Math.round(data.distanceMeters);
+                }
+                if (data.radiusMeters !== undefined && data.radiusMeters !== null) {
+                    rowRad.style.display = "flex";
+                    valRad.textContent = Math.round(data.radiusMeters);
+                }
+            } else if (data.status === 'OUTSIDE') {
+                icon.textContent = "🔴";
+                text.textContent = "You are outside your designated safety zone.";
+                text.style.color = "var(--error-main)";
+                
+                if (data.notified) {
+                    notified.style.display = "block";
+                } else {
+                    notified.style.display = "none";
+                }
+
+                if (data.distanceMeters !== undefined && data.distanceMeters !== null) {
+                    rowDist.style.display = "flex";
+                    valDist.textContent = Math.round(data.distanceMeters);
+                }
+                if (data.radiusMeters !== undefined && data.radiusMeters !== null) {
+                    rowRad.style.display = "flex";
+                    valRad.textContent = Math.round(data.radiusMeters);
+                }
+            } else {
+                icon.textContent = "⚪";
+                text.textContent = "Waiting for location coordinates...";
+                text.style.color = "var(--text-primary)";
+                notified.style.display = "none";
+                rowDist.style.display = "none";
+                rowRad.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>

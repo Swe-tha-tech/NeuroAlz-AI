@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Match | NeuroAlz AI</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            background: var(--surface);
+            padding: 1.5rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .game-stats {
+            display: flex;
+            gap: 1.25rem;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: var(--bg-primary);
+            padding: 0.6rem 1.25rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stat-box-level {
+            background: var(--brand-soft);
+            color: var(--brand-primary);
+            border-color: #c7d2fe;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            padding: 0.65rem 1.25rem;
+            border-radius: var(--radius-md);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-new-game {
+            background-color: var(--brand-primary);
+            color: white;
+        }
+
+        .btn-new-game:hover {
+            background-color: var(--brand-hover);
+            color: white;
+        }
+
+        .btn-back {
+            background-color: var(--surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-back:hover {
+            background-color: var(--bg-primary);
+            border-color: var(--text-muted);
+        }
+
+        /* Game Board */
+        .game-board {
+            display: grid;
+            gap: 0.75rem;
+            max-width: 620px;
+            margin: 0 auto;
+            perspective: 1000px;
+        }
+
+        @media (min-width: 768px) {
+            .game-board {
+                gap: 1rem;
+            }
+        }
+
+        .grid-6 { grid-template-columns: repeat(3, 1fr); }
+        .grid-8 { grid-template-columns: repeat(4, 1fr); }
+        .grid-12 { grid-template-columns: repeat(3, 1fr); }
+        .grid-16 { grid-template-columns: repeat(4, 1fr); }
+        .grid-20 { grid-template-columns: repeat(4, 1fr); }
+        @media (min-width: 768px) {
+            .grid-12 { grid-template-columns: repeat(4, 1fr); }
+            .grid-20 { grid-template-columns: repeat(5, 1fr); }
+        }
+
+        .card {
+            aspect-ratio: 1;
+            background-color: transparent;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.4s ease;
+            min-height: 80px;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            transform: rotateY(180deg);
+            cursor: default;
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(2rem, 8vw, 3.5rem);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            border: 2px solid var(--border-color);
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, var(--brand-primary) 0%, #6366f1 100%);
+            color: white;
+            border-color: var(--brand-primary);
+        }
+        
+        .card-front::after {
+            content: '?';
+            font-family: inherit;
+            font-size: clamp(1.75rem, 6vw, 2.75rem);
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .card-back {
+            background-color: var(--surface);
+            transform: rotateY(180deg);
+            border: 2px solid var(--border-color);
+        }
+
+        .card.matched .card-back {
+            background-color: #f0fdf4;
+            border-color: var(--status-success);
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
+        }
+
+        /* Completion Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(37, 50, 74, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            padding: 2.5rem;
+            border-radius: var(--radius-xl);
+            text-align: center;
+            max-width: 90%;
+            width: 480px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal h2 {
+            color: var(--brand-primary);
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .modal p {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        .modal .btn-action {
+            margin: 0.4rem;
+            font-size: 1rem;
+            padding: 0.85rem 1.75rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <p>Memory Care & Support</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/patient/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/patient/people"><i class="fa-solid fa-users"></i> People</a></li>
+            <li><a href="/patient/mind-games" class="active"><i class="fa-solid fa-gamepad"></i> Mind Games</a></li>
+            <li><a href="/patient/reminders"><i class="fa-solid fa-pills"></i> Reminders</a></li>
+            <li><a href="/patient/progress"><i class="fa-solid fa-chart-line"></i> Progress</a></li>
+            <li><a href="/patient/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/patient/profile"><i class="fa-solid fa-user"></i> Profile</a></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section" style="padding-bottom: 1rem;">
+            <div class="welcome-text">
+                <h1>Memory Match</h1>
+                <p>Turn over cards to find and match the matching pairs at your own comfortable pace.</p>
+            </div>
+        </section>
+
+        <div class="game-header">
+            <div class="game-stats">
+                <div class="stat-box stat-box-level"><i class="fa-solid fa-layer-group"></i> Level <span id="current-level">1</span></div>
+                <div class="stat-box"><i class="fa-solid fa-hand-pointer" style="color: var(--text-muted);"></i> Moves: <span id="moves">0</span></div>
+                <div class="stat-box"><i class="fa-solid fa-check-double" style="color: var(--status-success);"></i> Pairs: <span id="pairs">0</span> / <span id="total-pairs">3</span></div>
+            </div>
+            <div class="game-controls">
+                <button type="button" class="btn-action btn-new-game" onclick="resetToLevel1()">
+                    <i class="fa-solid fa-rotate-right"></i> New Game
+                </button>
+                <a href="/patient/mind-games" class="btn-action btn-back">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Games
+                </a>
+            </div>
+        </div>
+
+        <div class="game-board" id="game-board">
+            <!-- Cards generated dynamically -->
+        </div>
+
+    </main>
+
+    <!-- Completion Modal -->
+    <div class="modal" id="completion-modal">
+        <div class="modal-content">
+            <h2 id="modal-title">Well Done! 🎉</h2>
+            <p id="modal-text">You completed Level 1.</p>
+            <p id="modal-stats" style="font-weight: 600; color: var(--text-primary);">Moves: <strong id="final-moves">0</strong></p>
+            <div style="margin-top: 1.5rem;" id="modal-buttons">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Game Logic
+        const allEmojis = ['🍎', '🌸', '🐶', '⭐', '🏠', '❤️', '🚗', '🎈', '🌻', '🐱'];
+        const levels = [
+            { pairs: 3 },  // Level 1
+            { pairs: 4 },  // Level 2
+            { pairs: 6 },  // Level 3
+            { pairs: 8 },  // Level 4
+            { pairs: 10 }  // Level 5
+        ];
+        
+        let currentLevel = 1;
+        let totalMoves = 0;
+        let TOTAL_PAIRS = 0;
+        
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let isLocked = false;
+
+        const gameBoard = document.getElementById('game-board');
+        const levelDisplay = document.getElementById('current-level');
+        const movesDisplay = document.getElementById('moves');
+        const pairsDisplay = document.getElementById('pairs');
+        const totalPairsDisplay = document.getElementById('total-pairs');
+        const modal = document.getElementById('completion-modal');
+
+        function resetToLevel1() {
+            currentLevel = 1;
+            totalMoves = 0;
+            initGame();
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            initGame();
+        }
+
+        function initGame() {
+            matchedPairs = 0;
+            moves = 0;
+            flippedCards = [];
+            isLocked = false;
+            gameActivityLogged = false;
+            
+            TOTAL_PAIRS = levels[currentLevel - 1].pairs;
+            
+            updateStats();
+            levelDisplay.textContent = currentLevel;
+            totalPairsDisplay.textContent = TOTAL_PAIRS;
+            
+            const currentEmojis = allEmojis.slice(0, TOTAL_PAIRS);
+            cards = [...currentEmojis, ...currentEmojis];
+            
+            for (let i = cards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cards[i], cards[j]] = [cards[j], cards[i]];
+            }
+
+            gameBoard.innerHTML = '';
+            gameBoard.className = 'game-board grid-' + cards.length;
+            
+            cards.forEach((emoji, index) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.index = index;
+                card.dataset.emoji = emoji;
+                
+                const front = document.createElement('div');
+                front.classList.add('card-front');
+                
+                const back = document.createElement('div');
+                back.classList.add('card-back');
+                back.textContent = emoji;
+
+                card.appendChild(front);
+                card.appendChild(back);
+                
+                card.addEventListener('click', () => handleCardClick(card));
+                
+                gameBoard.appendChild(card);
+            });
+        }
+
+        function handleCardClick(card) {
+            if (isLocked || card.classList.contains('flipped') || card.classList.contains('matched')) {
+                return;
+            }
+
+            card.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                updateStats();
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            isLocked = true;
+            const card1 = flippedCards[0];
+            const card2 = flippedCards[1];
+
+            if (card1.dataset.emoji === card2.dataset.emoji) {
+                setTimeout(() => {
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    matchedPairs++;
+                    updateStats();
+                    
+                    flippedCards = [];
+                    isLocked = false;
+
+                    if (matchedPairs === TOTAL_PAIRS) {
+                        showCompletion();
+                    }
+                }, 500);
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                    isLocked = false;
+                }, 1000);
+            }
+        }
+
+        function updateStats() {
+            movesDisplay.textContent = moves;
+            pairsDisplay.textContent = matchedPairs;
+        }
+
+        let gameActivityLogged = false;
+
+        function logGameCompletion(gameName, level, details) {
+            if (gameActivityLogged) return;
+            gameActivityLogged = true;
+            fetch('/api/activity/log', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    type: 'MEMORY_GAME_PLAYED',
+                    title: 'Completed ' + gameName,
+                    description: details
+                })
+            }).catch(err => console.warn('Activity logging failed:', err));
+        }
+
+        function showCompletion() {
+            setTimeout(() => {
+                totalMoves += moves;
+                const title = document.getElementById('modal-title');
+                const text = document.getElementById('modal-text');
+                const stats = document.getElementById('modal-stats');
+                const buttons = document.getElementById('modal-buttons');
+                
+                if (currentLevel < 5) {
+                    logGameCompletion('Memory Match', currentLevel, 'Completed Level ' + currentLevel + ' in ' + moves + ' moves');
+                    title.textContent = 'Great Job! 🎉';
+                    text.textContent = 'Level ' + currentLevel + ' completed successfully.';
+                    stats.innerHTML = 'Moves taken: <strong>' + moves + '</strong>';
+                    buttons.innerHTML = `
+                        <button class="btn-action btn-new-game" onclick="closeModal(); nextLevel();"><i class="fa-solid fa-forward-step"></i> Next Level</button>
+                        <a href="/patient/mind-games" class="btn-action btn-back">Back to Mind Games</a>
+                    `;
+                } else {
+                    logGameCompletion('Memory Match', 5, 'Completed all memory levels in ' + totalMoves + ' moves');
+                    title.textContent = 'Wonderful Effort! 🌟';
+                    text.textContent = 'You have completed all available levels.';
+                    stats.innerHTML = 'Total Levels: <strong>5</strong> • Total Moves: <strong>' + totalMoves + '</strong>';
+                    buttons.innerHTML = `
+                        <button class="btn-action btn-new-game" onclick="closeModal(); resetToLevel1();"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
+                        <a href="/patient/mind-games" class="btn-action btn-back">Back to Mind Games</a>
+                    `;
+                }
+                
+                modal.classList.add('active');
+            }, 500);
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        initGame();
+    </script>
+</body>
+</html>

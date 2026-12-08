@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Dashboard | NeuroAlz AI</title>
+    <meta name="description" content="Personalized memory care and daily activity dashboard for patients.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Patient Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Patient</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/patient/dashboard" class="active"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/patient/people"><i class="fa-solid fa-users"></i> People</a></li>
+            <li><a href="/patient/mind-games"><i class="fa-solid fa-gamepad"></i> Mind Games</a></li>
+            <li><a href="/patient/reminders"><i class="fa-solid fa-pills"></i> Reminders</a></li>
+            <li><a href="/patient/progress"><i class="fa-solid fa-chart-line"></i> Progress</a></li>
+            <li><a href="/patient/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/patient/location"><i class="fa-solid fa-location-crosshairs"></i> Location Tracking</a></li>
+            <li><a href="/patient/profile"><i class="fa-solid fa-user"></i> Profile</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section">
+            <div class="welcome-text">
+                <h1>Welcome back, <span th:text="${fullName}">Patient</span></h1>
+                <p>We hope you are having a peaceful, comfortable day.</p>
+            </div>
+            <div class="patient-badge" aria-label="Your patient identification code">
+                <i class="fa-solid fa-id-card"></i> Patient ID: <span th:text="${patientCode}">PAT000</span>
+            </div>
+        </section>
+
+        <!-- Active Medication Reminders Area -->
+        <section id="active-reminders-container" aria-live="polite">
+            <!-- Reminders will be injected here via JavaScript -->
+        </section>
+
+        <!-- Quick Access Feature Grid -->
+        <section class="dashboard-grid">
+            
+            <div class="feature-card">
+                <i class="fa-solid fa-users" aria-hidden="true"></i>
+                <h3>People & Faces</h3>
+                <p>Recognize and stay connected with loved ones, doctors, and friends.</p>
+                <a href="/patient/people" class="card-btn">
+                    <i class="fa-solid fa-arrow-right"></i> Open People
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-gamepad" aria-hidden="true"></i>
+                <h3>Mind Games</h3>
+                <p>Calm, gentle activities designed to keep your memory sharp and active.</p>
+                <a href="/patient/mind-games" class="card-btn">
+                    <i class="fa-solid fa-play"></i> Play Games
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-pills" aria-hidden="true"></i>
+                <h3>Medicine Reminders</h3>
+                <p>Review your scheduled medications and times for today.</p>
+                <a href="/patient/reminders" class="card-btn">
+                    <i class="fa-solid fa-calendar-check"></i> View Reminders
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+                <h3>My Progress</h3>
+                <p>View your completed daily routines and memory game activities.</p>
+                <a href="/patient/progress" class="card-btn">
+                    <i class="fa-solid fa-chart-simple"></i> View Progress
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                <h3>Notifications</h3>
+                <p>Check recent alerts, caregiver messages, and safety reminders.</p>
+                <a href="/patient/notifications" class="card-btn">
+                    <i class="fa-solid fa-envelope-open-text"></i> View Notifications
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+                <h3>Location Tracking</h3>
+                <p>Keep your designated caregiver updated on your current safe location.</p>
+                <a href="/patient/location" class="card-btn">
+                    <i class="fa-solid fa-map-pin"></i> Open Tracking
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-user" aria-hidden="true"></i>
+                <h3>My Profile</h3>
+                <p>View and manage your name, phone number, and personal settings.</p>
+                <a href="/patient/profile" class="card-btn">
+                    <i class="fa-solid fa-gear"></i> View Profile
+                </a>
+            </div>
+
+        </section>
+    </main>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var currentPatientId = /*[[${userId}]]*/ null;
+        /*]]>*/
+    </script>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (currentPatientId) {
+                pollActiveReminders();
+                setInterval(pollActiveReminders, 20000); // Poll every 20 seconds
+            }
+        });
+
+        function pollActiveReminders() {
+            fetch(`/api/medication-logs/patient/${currentPatientId}/today`)
+                .then(r => r.json())
+                .then(data => {
+                    const container = document.getElementById('active-reminders-container');
+                    container.innerHTML = '';
+                    
+                    const now = new Date();
+                    const pendingLogs = data.filter(log => {
+                        if (log.status !== 'PENDING') return false;
+                        if (!log.nextReminderAt) return true;
+                        
+                        const reminderTime = new Date(log.nextReminderAt);
+                        return reminderTime <= now;
+                    });
+                    
+                    if (pendingLogs.length === 0) {
+                        return; // Show nothing if no pending medications
+                    }
+                    
+                    pendingLogs.forEach(log => {
+                        const card = document.createElement('div');
+                        card.className = 'active-reminder-card';
+                        
+                        card.innerHTML = `
+                            <div class="active-reminder-header">
+                                <i class="fa-solid fa-bell"></i>
+                                <span>Medication Due</span>
+                            </div>
+                            <h2 class="active-reminder-title">It's time for your medication</h2>
+                            <div class="active-reminder-details">
+                                <p style="font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; color: #25324A;">💊 ${escapeHtml(log.medicationName)}</p>
+                                <p><strong>Dosage:</strong> ${escapeHtml(log.dosage)}</p>
+                                ${log.instructions ? `<p><strong>Instructions:</strong> ${escapeHtml(log.instructions)}</p>` : ''}
+                            </div>
+                            <div class="reminder-action-btns">
+                                <button type="button" class="btn-large-take" onclick="respondToMedication(${log.id}, 'taken')">
+                                    <i class="fa-solid fa-check"></i> Take Medicine
+                                </button>
+                                <button type="button" class="btn-large-skip" onclick="respondToMedication(${log.id}, 'skipped')">
+                                    <i class="fa-solid fa-clock-rotate-left"></i> Skip / Remind Later
+                                </button>
+                            </div>
+                        `;
+                        container.appendChild(card);
+                    });
+                })
+                .catch(err => console.error("Error fetching active reminders:", err));
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        function respondToMedication(logId, action) {
+            fetch(`/api/medication-logs/${logId}/${action}`, { method: 'POST' })
+                .then(r => {
+                    if (r.ok) {
+                        pollActiveReminders(); // Refresh the list immediately
+                    } else {
+                        r.text().then(msg => alert(msg));
+                    }
+                })
+                .catch(err => console.error(`Error marking medication as ${action}:`, err));
+        }
+    </script>
+</body>
+</html>

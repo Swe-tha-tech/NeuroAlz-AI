@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Progress | NeuroAlz AI</title>
+    <meta name="description" content="A calm, clear review of your medication routine and memory game milestones.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .progress-container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .calm-notice {
+            background-color: var(--surface-card);
+            border-left: 6px solid var(--brand-primary);
+            padding: 18px 24px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 28px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            line-height: 1.5;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            border-left: 6px solid var(--brand-primary);
+        }
+
+        .calm-notice i {
+            font-size: 1.8rem;
+            color: var(--brand-primary);
+            flex-shrink: 0;
+        }
+
+        .progress-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .metric-card {
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            display: flex;
+            flex-direction: column;
+            transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .metric-card-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .metric-icon-box {
+            width: 52px;
+            height: 52px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            flex-shrink: 0;
+        }
+
+        .icon-blue { background-color: var(--surface-soft-blue); color: var(--brand-primary); }
+        .icon-green { background-color: var(--success-bg); color: var(--success-main); }
+        .icon-purple { background-color: var(--surface-lavender); color: #6B46C1; }
+
+        .metric-title {
+            font-size: 1.25rem;
+            color: var(--text-primary);
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .metric-subtitle {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .metric-highlight {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .highlight-number {
+            font-size: 2.6rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1;
+            letter-spacing: -0.02em;
+        }
+
+        .highlight-unit {
+            font-size: 1.05rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .pill-stats-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .stat-pill {
+            padding: 6px 14px;
+            border-radius: var(--radius-pill);
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pill-taken { background-color: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+        .pill-skipped { background-color: var(--warning-bg); color: var(--warning-text); border: 1px solid var(--warning-border); }
+        .pill-missed { background-color: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); }
+
+        .metric-explanation {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 22px;
+            flex-grow: 1;
+        }
+
+        .section-card {
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            margin-bottom: 28px;
+        }
+
+        .section-card-title {
+            font-size: 1.3rem;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .activity-timeline {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .activity-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.95rem;
+        }
+
+        .activity-row:last-child {
+            border-bottom: none;
+        }
+
+        .activity-main {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            color: var(--text-primary);
+        }
+
+        .activity-icon-bullet {
+            color: var(--brand-primary);
+            font-size: 1.1rem;
+            width: 22px;
+            text-align: center;
+        }
+
+        .activity-time-tag {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            white-space: nowrap;
+        }
+
+        .med-log-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.95rem;
+        }
+
+        .med-log-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Patient Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Patient</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/patient/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/patient/people"><i class="fa-solid fa-users"></i> People</a></li>
+            <li><a href="/patient/mind-games"><i class="fa-solid fa-gamepad"></i> Mind Games</a></li>
+            <li><a href="/patient/reminders"><i class="fa-solid fa-pills"></i> Reminders</a></li>
+            <li><a href="/patient/progress" class="active"><i class="fa-solid fa-chart-line"></i> Progress</a></li>
+            <li><a href="/patient/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/patient/location"><i class="fa-solid fa-location-crosshairs"></i> Location Tracking</a></li>
+            <li><a href="/patient/profile"><i class="fa-solid fa-user"></i> Profile</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <!-- Welcome Section -->
+        <section class="welcome-section">
+            <div class="welcome-text">
+                <h1>My Daily Progress</h1>
+                <p>A gentle summary of your daily routines, medicines, and activities.</p>
+            </div>
+            <div class="patient-badge">
+                <i class="fa-solid fa-id-card"></i> Patient ID: <span th:text="${patientCode}">PAT000</span>
+            </div>
+        </section>
+
+        <div class="progress-container">
+
+            <!-- Reassuring Message -->
+            <div class="calm-notice">
+                <i class="fa-solid fa-sun" aria-hidden="true"></i>
+                <div>
+                    <strong>Welcome to your daily progress!</strong>
+                    Taking each day step by step keeps your mind sharp and your routine healthy. Review your medicine history and recent activities below.
+                </div>
+            </div>
+
+            <!-- Metrics Grid -->
+            <div class="progress-grid">
+
+                <!-- Card 1: Medication Habits -->
+                <div class="metric-card">
+                    <div class="metric-card-header">
+                        <div class="metric-icon-box icon-green">
+                            <i class="fa-solid fa-pills"></i>
+                        </div>
+                        <div>
+                            <h3 class="metric-title">Medicine Routine</h3>
+                            <div class="metric-subtitle">Your medication adherence</div>
+                        </div>
+                    </div>
+
+                    <div class="metric-highlight">
+                        <span class="highlight-number" th:text="${adherencePercent} + '%'">0%</span>
+                        <span class="highlight-unit" th:if="${totalMedicationLogs > 0}">on track</span>
+                        <span class="highlight-unit" th:if="${totalMedicationLogs == 0}">no records yet</span>
+                    </div>
+
+                    <div class="pill-stats-row">
+                        <span class="stat-pill pill-taken">
+                            <i class="fa-solid fa-check"></i> <span th:text="${medicationsTaken}">0</span> Taken
+                        </span>
+                        <span class="stat-pill pill-skipped">
+                            <i class="fa-solid fa-forward"></i> <span th:text="${medicationsSkipped}">0</span> Skipped
+                        </span>
+                        <span class="stat-pill pill-missed">
+                            <i class="fa-solid fa-xmark"></i> <span th:text="${medicationsMissed}">0</span> Missed
+                        </span>
+                    </div>
+
+                    <p class="metric-explanation">
+                        Taking your prescribed medicines on schedule supports your health and helps you feel your best each day.
+                    </p>
+
+                    <a href="/patient/reminders" class="card-btn">
+                        <i class="fa-solid fa-calendar-check"></i> View Medicine Reminders
+                    </a>
+                </div>
+
+                <!-- Card 2: Mind Games & Mental Exercises -->
+                <div class="metric-card">
+                    <div class="metric-card-header">
+                        <div class="metric-icon-box icon-purple">
+                            <i class="fa-solid fa-gamepad"></i>
+                        </div>
+                        <div>
+                            <h3 class="metric-title">Mind Games</h3>
+                            <div class="metric-subtitle">Brain fitness & memory puzzles</div>
+                        </div>
+                    </div>
+
+                    <div class="metric-highlight">
+                        <span class="highlight-number" th:text="${gamesPlayedCount}">0</span>
+                        <span class="highlight-unit">recorded sessions</span>
+                    </div>
+
+                    <p class="metric-explanation">
+                        Memory Match and puzzle games are designed to stimulate your memory in a relaxing way. Keep practicing daily to keep your mind active!
+                    </p>
+
+                    <a href="/patient/mind-games" class="card-btn">
+                        <i class="fa-solid fa-play"></i> Play Mind Games Now
+                    </a>
+                </div>
+
+            </div>
+
+            <!-- Recent Medication History -->
+            <div class="section-card">
+                <h3 class="section-card-title">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Recent Medication Reminders
+                </h3>
+
+                <div th:if="${#lists.isEmpty(recentMedLogs)}" class="placeholder-container" style="min-height: 180px; padding: 24px;">
+                    <i class="fa-regular fa-calendar-xmark" style="font-size: 2.5rem; width: 64px; height: 64px; margin-bottom: 12px;"></i>
+                    <p>No medication reminders have been scheduled or logged yet.</p>
+                </div>
+
+                <div th:unless="${#lists.isEmpty(recentMedLogs)}">
+                    <div th:each="log : ${recentMedLogs}" class="med-log-item">
+                        <div>
+                            <strong th:text="${log.medication != null ? log.medication.name : 'Medication'}">Medicine Name</strong>
+                            <span style="color: var(--text-secondary); font-size: 0.88rem; margin-left: 8px;"
+                                  th:text="${log.scheduledDate} + ' at ' + ${log.scheduledTime}">2026-10-11 at 08:00</span>
+                        </div>
+                        <div>
+                            <span th:if="${log.status.name() == 'TAKEN'}" class="stat-pill pill-taken">
+                                <i class="fa-solid fa-check"></i> Taken
+                            </span>
+                            <span th:if="${log.status.name() == 'SKIPPED'}" class="stat-pill pill-skipped">
+                                <i class="fa-solid fa-forward"></i> Skipped
+                            </span>
+                            <span th:if="${log.status.name() == 'MISSED'}" class="stat-pill pill-missed">
+                                <i class="fa-solid fa-xmark"></i> Missed
+                            </span>
+                            <span th:if="${log.status.name() == 'PENDING'}" class="stat-pill" style="background: var(--bg-primary); color: var(--text-secondary); border: 1px solid var(--border-subtle);">
+                                <i class="fa-solid fa-clock"></i> Pending
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Milestones & Daily Activities -->
+            <div class="section-card">
+                <h3 class="section-card-title">
+                    <i class="fa-solid fa-flag-checkered"></i> Recent Milestones & Activities
+                </h3>
+
+                <div th:if="${#lists.isEmpty(recentActivities)}" class="placeholder-container" style="min-height: 180px; padding: 24px;">
+                    <i class="fa-regular fa-clipboard" style="font-size: 2.5rem; width: 64px; height: 64px; margin-bottom: 12px;"></i>
+                    <p>No recent activity recorded yet. As you use NeuroAlz AI, your daily milestones will appear here.</p>
+                </div>
+
+                <ul th:unless="${#lists.isEmpty(recentActivities)}" class="activity-timeline">
+                    <li th:each="activity : ${recentActivities}" class="activity-row">
+                        <div class="activity-main">
+                            <i class="fa-solid fa-circle-check activity-icon-bullet"></i>
+                            <div>
+                                <span style="font-weight: 600;" th:text="${activity.title}">Activity Title</span>
+                                <span th:if="${activity.description != null && !activity.description.isEmpty()}" 
+                                      style="color: var(--text-secondary); font-size: 0.88rem; margin-left: 6px;" 
+                                      th:text="'- ' + ${activity.description}">Description</span>
+                            </div>
+                        </div>
+                        <span class="activity-time-tag" th:text="${#temporals.format(activity.createdAt, 'MMM d, HH:mm')}">Oct 11, 10:30</span>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+    </script>
+</body>
+</html>

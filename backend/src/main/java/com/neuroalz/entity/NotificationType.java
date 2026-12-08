@@ -1,0 +1,13 @@
+package com.neuroalz.entity;
+
+public enum NotificationType {
+    SAFETY_ALERT,
+    MEDICATION_MISSED,
+    MEDICATION_TAKEN,
+    MEDICATION_SKIPPED,
+    PERSON_APPROVED,
+    PERSON_REJECTED,
+    PERSON_ADDED,
+    CONVERSATION_PROCESSED,
+    GENERAL
+}

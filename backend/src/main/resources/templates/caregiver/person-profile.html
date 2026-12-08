@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Person Profile | NeuroAlz AI Caregiver</title>
+    <meta name="description" content="View and manage familiar person details and caregiver notes.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .profile-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .profile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .profile-card {
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media(min-width: 768px) {
+            .profile-card { flex-direction: row; }
+        }
+
+        .profile-image-container {
+            flex: 0 0 320px;
+            background: var(--surface-soft-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .profile-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            min-height: 320px;
+            max-height: 440px;
+        }
+
+        .profile-details {
+            padding: 32px;
+            flex: 1;
+        }
+
+        .profile-details h2 {
+            margin-top: 0;
+            margin-bottom: 6px;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+        }
+
+        .relationship-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background-color: var(--surface-soft-blue);
+            padding: 4px 12px;
+            border-radius: var(--radius-pill);
+            font-size: 0.88rem;
+            margin-bottom: 20px;
+            color: var(--brand-primary);
+            font-weight: 600;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        @media(min-width: 500px) {
+            .info-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        .info-item {
+            margin-bottom: 8px;
+        }
+
+        .info-item label {
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 2px;
+        }
+
+        .info-item p {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .notes-section {
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .notes-section label {
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 6px;
+        }
+
+        .notes-section p {
+            white-space: pre-wrap;
+            margin: 0;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .status-PENDING { background-color: var(--warning-bg); color: var(--warning-text); border: 1px solid var(--warning-border); }
+        .status-VERIFIED { background-color: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+        .status-REJECTED { background-color: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); }
+
+        .form-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .btn-danger {
+            background-color: var(--error-main);
+            color: #FFFFFF;
+            border: none;
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background-color var(--transition-fast);
+        }
+
+        .btn-danger:hover {
+            background-color: #B71C1C;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Caregiver Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-user-doctor"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Caregiver</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/caregiver/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/caregiver/patients"><i class="fa-solid fa-users"></i> My Patients</a></li>
+            <li><a href="/caregiver/activities"><i class="fa-solid fa-chart-line"></i> Activities</a></li>
+            <li><a href="/caregiver/medications"><i class="fa-solid fa-pills"></i> Medications</a></li>
+            <li><a href="/caregiver/location-alerts"><i class="fa-solid fa-location-dot"></i> Location Alerts</a></li>
+            <li><a href="/caregiver/reports"><i class="fa-solid fa-file-medical"></i> Reports</a></li>
+            <li><a href="/caregiver/people-approval" class="active"><i class="fa-solid fa-user-check"></i> People Approval</a></li>
+            <li><a href="/caregiver/link-patient"><i class="fa-solid fa-link"></i> Link Patient</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <div class="profile-container">
+            <div class="profile-header">
+                <a href="/caregiver/people-approval" class="card-btn card-btn-outline" style="width: auto; padding: 10px 18px;">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Approvals
+                </a>
+                <button type="button" class="card-btn" id="btnToggleEdit" onclick="toggleEditMode()" style="display: none; width: auto; padding: 10px 18px;">
+                    <i class="fa-solid fa-pen"></i> Edit Profile
+                </button>
+            </div>
+            
+            <div id="errorMsg" class="alert-banner alert-error" style="display: none;"></div>
+            <div id="successMsg" class="alert-banner alert-success" style="display: none;"></div>
+            <div id="loadingMsg" style="text-align: center; color: var(--text-secondary); padding: 32px;"><i class="fa-solid fa-spinner fa-spin"></i> Loading profile details...</div>
+            
+            <!-- View Mode -->
+            <div id="viewMode" class="profile-card" style="display: none;">
+                <div class="profile-image-container">
+                    <img id="viewImage" src="/images/brain.png" class="profile-image" alt="Profile photo" onerror="this.src='/images/brain.png'">
+                </div>
+                <div class="profile-details">
+                    <div id="viewStatus" class="status-badge"></div>
+                    <h2 id="viewName"></h2>
+                    <div class="relationship-badge" id="viewRelationship"></div>
+                    
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>Date of Birth</label>
+                            <p id="viewDob">Not provided</p>
+                        </div>
+                        <div class="info-item">
+                            <label>Phone</label>
+                            <p id="viewPhone">Not provided</p>
+                        </div>
+                        <div class="info-item">
+                            <label>Email</label>
+                            <p id="viewEmail">Not provided</p>
+                        </div>
+                        <div class="info-item">
+                            <label>Description</label>
+                            <p id="viewDescription">Not provided</p>
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <label>Address</label>
+                        <p id="viewAddress">Not provided</p>
+                    </div>
+                    
+                    <div class="notes-section">
+                        <label>Important Notes</label>
+                        <p id="viewNotes">No notes added.</p>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem; font-size: 0.82rem; color: var(--text-muted);">
+                        <p>Added on: <span id="viewCreated"></span></p>
+                        <p>Last updated: <span id="viewUpdated"></span></p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Edit Mode -->
+            <div id="editMode" class="profile-card" style="display: none; flex-direction: column;">
+                <div class="profile-details" style="width: 100%; box-sizing: border-box;">
+                    <h2 style="margin-bottom: 20px;">Edit Person Profile</h2>
+                    <form id="editForm" style="display: block;" onsubmit="submitUpdate(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editName" class="form-label">Full Name *</label>
+                                <input type="text" id="editName" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="editRelationship" class="form-label">Relationship *</label>
+                                <input type="text" id="editRelationship" class="form-control" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editDob" class="form-label">Date of Birth</label>
+                                <input type="date" id="editDob" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="editPhone" class="form-label">Phone Number</label>
+                                <input type="tel" id="editPhone" class="form-control">
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editEmail" class="form-label">Email Address</label>
+                                <input type="email" id="editEmail" class="form-control">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="editAddress" class="form-label">Address</label>
+                            <input type="text" id="editAddress" class="form-control">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="editDescription" class="form-label">Short Description</label>
+                            <textarea id="editDescription" class="form-control" rows="2"></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="editNotes" class="form-label">Important Notes</label>
+                            <textarea id="editNotes" class="form-control" rows="4" placeholder="Any care details or personal memories..."></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Profile Photo (leave empty to keep current)</label>
+                            <input type="file" id="editImage" class="form-control" accept="image/jpeg,image/png,image/webp">
+                        </div>
+                        
+                        <div style="display: flex; gap: 12px; margin-top: 24px; align-items: center; flex-wrap: wrap;">
+                            <button type="submit" class="card-btn" style="width: auto; padding: 10px 24px;">Save Changes</button>
+                            <button type="button" class="card-btn card-btn-outline" style="width: auto; padding: 10px 20px;" onclick="toggleEditMode()">Cancel</button>
+                            <button type="button" class="btn-danger" style="margin-left: auto;" onclick="deletePerson()"><i class="fa-solid fa-trash"></i> Delete Person</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script th:inline="javascript">
+        const personId = /*[[${personId}]]*/ null;
+        let isEditing = false;
+        let currentPersonData = null;
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+        
+        function showMessage(elementId, msg) {
+            const el = document.getElementById(elementId);
+            el.innerText = msg;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 5000);
+        }
+
+        async function fetchProfile() {
+            if (!personId) {
+                document.getElementById('loadingMsg').style.display = 'none';
+                showMessage('errorMsg', "Invalid person ID");
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/people/${personId}`);
+                const data = await res.json();
+                
+                document.getElementById('loadingMsg').style.display = 'none';
+                
+                if (res.ok) {
+                    currentPersonData = data;
+                    renderViewMode(data);
+                    populateEditForm(data);
+                    
+                    document.getElementById('viewMode').style.display = 'flex';
+                    document.getElementById('btnToggleEdit').style.display = 'inline-flex';
+                } else {
+                    showMessage('errorMsg', data.error || "Failed to load profile");
+                }
+            } catch (err) {
+                console.error("Error fetching profile", err);
+                document.getElementById('loadingMsg').style.display = 'none';
+                showMessage('errorMsg', "Network error while loading profile");
+            }
+        }
+
+        function renderViewMode(p) {
+            document.getElementById('viewName').innerText = p.name;
+            document.getElementById('viewRelationship').innerText = p.relationship;
+            
+            document.getElementById('viewDob').innerText = p.dateOfBirth ? p.dateOfBirth : 'Not provided';
+            document.getElementById('viewPhone').innerText = p.phone ? p.phone : 'Not provided';
+            document.getElementById('viewEmail').innerText = p.email ? p.email : 'Not provided';
+            document.getElementById('viewDescription').innerText = p.description ? p.description : 'Not provided';
+            document.getElementById('viewAddress').innerText = p.address ? p.address : 'Not provided';
+            document.getElementById('viewNotes').innerText = p.importantNotes ? p.importantNotes : 'No notes added.';
+            
+            if (p.imageFilename) {
+                document.getElementById('viewImage').src = `/uploads/family-photos/${p.imageFilename}`;
+            }
+            
+            const statusEl = document.getElementById('viewStatus');
+            statusEl.className = `status-badge status-${p.status}`;
+            if (p.status === 'VERIFIED') statusEl.innerText = '✓ Verified';
+            else if (p.status === 'REJECTED') statusEl.innerText = '✕ Rejected';
+            else statusEl.innerText = '⏳ Pending Approval';
+            
+            document.getElementById('viewCreated').innerText = p.createdAt ? new Date(p.createdAt).toLocaleString() : '';
+            document.getElementById('viewUpdated').innerText = p.updatedAt ? new Date(p.updatedAt).toLocaleString() : '';
+        }
+
+        function populateEditForm(p) {
+            document.getElementById('editName').value = p.name || '';
+            document.getElementById('editRelationship').value = p.relationship || '';
+            document.getElementById('editDob').value = p.dateOfBirth || '';
+            document.getElementById('editPhone').value = p.phone || '';
+            document.getElementById('editEmail').value = p.email || '';
+            document.getElementById('editAddress').value = p.address || '';
+            document.getElementById('editDescription').value = p.description || '';
+            document.getElementById('editNotes').value = p.importantNotes || '';
+            document.getElementById('editImage').value = '';
+        }
+
+        function toggleEditMode() {
+            isEditing = !isEditing;
+            if (isEditing) {
+                document.getElementById('viewMode').style.display = 'none';
+                document.getElementById('editMode').style.display = 'flex';
+                document.getElementById('btnToggleEdit').style.display = 'none';
+            } else {
+                document.getElementById('editMode').style.display = 'none';
+                document.getElementById('viewMode').style.display = 'flex';
+                document.getElementById('btnToggleEdit').style.display = 'inline-flex';
+                populateEditForm(currentPersonData);
+            }
+        }
+
+        async function submitUpdate(e) {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('name', document.getElementById('editName').value);
+            formData.append('relationship', document.getElementById('editRelationship').value);
+            formData.append('dateOfBirth', document.getElementById('editDob').value);
+            formData.append('phone', document.getElementById('editPhone').value);
+            formData.append('email', document.getElementById('editEmail').value);
+            formData.append('address', document.getElementById('editAddress').value);
+            formData.append('description', document.getElementById('editDescription').value);
+            formData.append('importantNotes', document.getElementById('editNotes').value);
+            
+            const imageFile = document.getElementById('editImage').files[0];
+            if (imageFile) {
+                formData.append('image', imageFile);
+            }
+
+            try {
+                const res = await fetch(`/api/people/${personId}`, {
+                    method: 'PUT',
+                    body: formData
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    showMessage('successMsg', "Profile updated successfully!");
+                    currentPersonData = data;
+                    renderViewMode(data);
+                    toggleEditMode();
+                } else {
+                    showMessage('errorMsg', data.error || "Error updating profile");
+                }
+            } catch (err) {
+                console.error(err);
+                showMessage('errorMsg', "Network error while saving");
+            }
+        }
+        
+        async function deletePerson() {
+            if (!confirm("Are you sure you want to delete this person? This action cannot be undone.")) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/people/${personId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (res.ok) {
+                    alert("Person deleted successfully.");
+                    window.location.href = "/caregiver/people-approval";
+                } else {
+                    const data = await res.json();
+                    showMessage('errorMsg', data.error || "Error deleting profile");
+                }
+            } catch (err) {
+                console.error(err);
+                showMessage('errorMsg', "Network error while deleting");
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', fetchProfile);
+    </script>
+</body>
+</html>

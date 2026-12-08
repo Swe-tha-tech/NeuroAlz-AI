@@ -1,0 +1,6 @@
+# Automatic Test Execution Listeners and Context Initializers
+org.springframework.context.ApplicationContextInitializer=\
+com.neuroalz.guard.DatabaseIsolationSafetyGuard
+
+org.springframework.test.context.TestExecutionListener=\
+com.neuroalz.guard.DatabaseIsolationSafetyGuard

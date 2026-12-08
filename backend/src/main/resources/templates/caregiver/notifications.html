@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caregiver Notifications | NeuroAlz AI</title>
+    <meta name="description" content="Review patient alerts, safety geofence events, and system updates.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .notifications-container {
+            background-color: var(--surface-card);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            margin-top: 10px;
+            max-width: 900px;
+        }
+
+        .notifications-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 18px;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .notifications-header h2 {
+            font-size: 1.35rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-mark-all {
+            background-color: var(--surface-soft-blue);
+            color: var(--brand-primary);
+            border: 1px solid rgba(82, 119, 215, 0.2);
+            padding: 9px 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color var(--transition-fast), color var(--transition-fast);
+        }
+
+        .btn-mark-all:hover {
+            background-color: var(--brand-primary);
+            color: #FFFFFF;
+        }
+
+        .notification-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .notification-item {
+            display: flex;
+            gap: 18px;
+            padding: 20px;
+            border-radius: var(--radius-md);
+            background-color: #FFFFFF;
+            border: 1px solid var(--border-subtle);
+            border-left: 4px solid var(--border-subtle);
+            transition: background-color var(--transition-fast), border-color var(--transition-fast);
+            align-items: flex-start;
+        }
+
+        .notification-item.unread {
+            border-left: 4px solid var(--brand-primary);
+            background-color: #FAFCFF;
+            border-color: rgba(82, 119, 215, 0.2);
+            border-left-color: var(--brand-primary);
+        }
+
+        .notification-icon {
+            font-size: 1.25rem;
+            color: var(--brand-primary);
+            background-color: var(--surface-soft-blue);
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .notification-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .notification-title {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 1.05rem;
+        }
+
+        .notification-time {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: normal;
+        }
+
+        .notification-message {
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            line-height: 1.55;
+        }
+
+        .notification-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-mark-read {
+            background: none;
+            border: none;
+            color: var(--brand-primary);
+            cursor: pointer;
+            font-size: 0.88rem;
+            padding: 4px 8px;
+            font-weight: 600;
+            border-radius: var(--radius-xs);
+            transition: background-color var(--transition-fast);
+        }
+
+        .btn-mark-read:hover {
+            background-color: var(--surface-soft-blue);
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Caregiver Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-user-doctor"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Caregiver</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/caregiver/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/caregiver/patients"><i class="fa-solid fa-users"></i> My Patients</a></li>
+            <li><a href="/caregiver/activities"><i class="fa-solid fa-chart-line"></i> Activities</a></li>
+            <li><a href="/caregiver/medications"><i class="fa-solid fa-pills"></i> Medications</a></li>
+            <li><a href="/caregiver/location-alerts"><i class="fa-solid fa-location-dot"></i> Location Alerts</a></li>
+            <li><a href="/caregiver/reports"><i class="fa-solid fa-file-medical"></i> Reports</a></li>
+            <li>
+                <a href="/caregiver/notifications" class="active">
+                    <i class="fa-solid fa-bell"></i> Notifications 
+                    <span class="badge" th:if="${unreadNotificationCount != null && unreadNotificationCount > 0}" th:text="${unreadNotificationCount}">0</span>
+                </a>
+            </li>
+            <li>
+                <a href="/caregiver/people-approval">
+                    <i class="fa-solid fa-user-check"></i> People Approval 
+                    <span class="badge badge-info" th:if="${pendingPeopleCount > 0}" th:text="${pendingPeopleCount}">0</span>
+                </a>
+            </li>
+            <li><a href="/caregiver/geofence"><i class="fa-solid fa-map-location-dot"></i> Safety Zone</a></li>
+            <li><a href="/caregiver/link-patient"><i class="fa-solid fa-link"></i> Link Patient</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section">
+            <div class="welcome-text">
+                <h1>Caregiver Alert Center</h1>
+                <p>Real-time notifications for patient routine events and location safety alerts.</p>
+            </div>
+            <div class="stat-badge">
+                <i class="fa-solid fa-bell"></i> Unread: <span th:text="${unreadNotificationCount != null ? unreadNotificationCount : 0}">0</span>
+            </div>
+        </section>
+
+        <div class="notifications-container">
+            <div class="notifications-header">
+                <h2><i class="fa-solid fa-inbox"></i> Notifications Feed</h2>
+                <button class="btn-mark-all" onclick="markAllAsRead()">
+                    <i class="fa-solid fa-check-double"></i> Mark All as Read
+                </button>
+            </div>
+
+            <div class="notification-list" id="notificationList" aria-live="polite">
+                <div class="placeholder-container" id="emptyState" style="display: none; padding: 40px 20px;">
+                    <i class="fa-regular fa-bell-slash" style="font-size: 3rem; width: 72px; height: 72px; margin-bottom: 16px;"></i>
+                    <h3>All alerts resolved</h3>
+                    <p>There are no active or unread alerts for your linked patients.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+
+        function getIconForType(type) {
+            switch(type) {
+                case 'SAFETY_ALERT': return 'fa-shield-halved';
+                case 'MEDICATION_MISSED': return 'fa-capsules';
+                case 'MEDICATION_TAKEN': return 'fa-check';
+                case 'MEDICATION_SKIPPED': return 'fa-clock-rotate-left';
+                case 'PERSON_ADDED': return 'fa-user-plus';
+                case 'PERSON_APPROVED': return 'fa-user-check';
+                case 'PERSON_REJECTED': return 'fa-user-xmark';
+                case 'CONVERSATION_PROCESSED': return 'fa-microphone-lines';
+                default: return 'fa-bell';
+            }
+        }
+
+        function formatTime(isoString) {
+            if (!isoString) return '';
+            const date = new Date(isoString);
+            return date.toLocaleString();
+        }
+
+        async function loadNotifications() {
+            try {
+                const response = await fetch('/api/notifications?limit=50');
+                if (!response.ok) throw new Error('Failed to load notifications');
+                
+                const notifications = await response.json();
+                const list = document.getElementById('notificationList');
+                const emptyState = document.getElementById('emptyState');
+                
+                Array.from(list.children).forEach(child => {
+                    if (child.id !== 'emptyState') {
+                        child.remove();
+                    }
+                });
+
+                if (notifications.length === 0) {
+                    emptyState.style.display = 'flex';
+                    return;
+                }
+                
+                emptyState.style.display = 'none';
+
+                notifications.forEach(n => {
+                    const item = document.createElement('div');
+                    item.className = `notification-item ${n.read ? '' : 'unread'}`;
+                    item.innerHTML = `
+                        <div class="notification-icon">
+                            <i class="fa-solid ${getIconForType(n.type)}"></i>
+                        </div>
+                        <div class="notification-content">
+                            <div class="notification-title">
+                                <span>${escapeHtml(n.title)}</span>
+                                <span class="notification-time">${escapeHtml(formatTime(n.createdAt))}</span>
+                            </div>
+                            <div class="notification-message">${escapeHtml(n.message)}</div>
+                            ${!n.read ? `
+                            <div class="notification-actions">
+                                <button class="btn-mark-read" onclick="markAsRead(${n.id}, this)">
+                                    <i class="fa-solid fa-check"></i> Mark as read
+                                </button>
+                            </div>
+                            ` : ''}
+                        </div>
+                    `;
+                    list.appendChild(item);
+                });
+            } catch (error) {
+                console.error('Error loading notifications:', error);
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        async function markAsRead(id, btnElement) {
+            try {
+                const response = await fetch(`/api/notifications/${id}/read`, {
+                    method: 'POST'
+                });
+                if (response.ok) {
+                    const item = btnElement.closest('.notification-item');
+                    item.classList.remove('unread');
+                    const actions = btnElement.closest('.notification-actions');
+                    if (actions) actions.remove();
+                }
+            } catch (error) {
+                console.error('Error marking as read:', error);
+            }
+        }
+
+        async function markAllAsRead() {
+            try {
+                const response = await fetch('/api/notifications/read-all', {
+                    method: 'POST'
+                });
+                if (response.ok) {
+                    loadNotifications();
+                }
+            } catch (error) {
+                console.error('Error marking all as read:', error);
+            }
+        }
+
+        loadNotifications();
+        setInterval(loadNotifications, 60000);
+    </script>
+</body>
+</html>

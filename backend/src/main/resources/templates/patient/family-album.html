@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family Album | NeuroAlz AI</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .album-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .album-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .album-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--brand-primary);
+        }
+
+        .album-card img {
+            width: 100%;
+            height: 230px;
+            object-fit: cover;
+            background-color: var(--bg-primary);
+        }
+
+        .album-card-body {
+            padding: 1.5rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .album-card-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin: 0 0 0.35rem;
+            color: var(--text-primary);
+        }
+
+        .album-card-relation {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--brand-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: var(--brand-soft);
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius-full);
+            margin-bottom: 0.75rem;
+        }
+
+        .album-card-desc {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+            line-height: 1.5;
+        }
+        
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(37, 50, 74, 0.45);
+            backdrop-filter: blur(4px);
+            align-items: center; justify-content: center;
+            z-index: 1000;
+            padding: 1.25rem;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            border-radius: var(--radius-xl);
+            width: 100%;
+            max-width: 540px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-image {
+            width: 100%;
+            max-height: 320px;
+            object-fit: cover;
+            background-color: var(--bg-primary);
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        .modal-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0 0 0.5rem;
+        }
+
+        .modal-relation {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--brand-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: var(--brand-soft);
+            padding: 0.3rem 0.85rem;
+            border-radius: var(--radius-full);
+            display: inline-block;
+            margin-bottom: 1.25rem;
+        }
+
+        .modal-desc {
+            font-size: 1.05rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .modal-memories {
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            background: var(--lavender-soft);
+            padding: 1.25rem;
+            border-left: 4px solid var(--brand-primary);
+            border-radius: 0 var(--radius-md) var(--radius-md) 0;
+            text-align: left;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .modal-memories strong {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--brand-primary);
+            font-size: 0.95rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <p>Memory Care & Support</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/patient/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/patient/people"><i class="fa-solid fa-users"></i> People</a></li>
+            <li><a href="/patient/mind-games"><i class="fa-solid fa-gamepad"></i> Mind Games</a></li>
+            <li><a href="/patient/reminders"><i class="fa-solid fa-pills"></i> Reminders</a></li>
+            <li><a href="/patient/progress"><i class="fa-solid fa-chart-line"></i> Progress</a></li>
+            <li><a href="/patient/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/patient/profile"><i class="fa-solid fa-user"></i> Profile</a></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div class="welcome-text">
+                <h1><span th:text="${fullName}">Patient</span>'s Memories</h1>
+                <p>View photos and special memories with your loved ones.</p>
+            </div>
+            <a href="/patient/dashboard" class="btn btn-secondary">
+                <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </section>
+
+        <section>
+            <div id="loadingMessage" style="text-align: center; padding: 3rem; font-size: 1.1rem; color: var(--brand-primary);">
+                <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                <p style="margin-top: 1rem; color: var(--text-muted);">Loading family memories...</p>
+            </div>
+
+            <div id="errorMessage" class="alert alert-error" style="display: none; margin-top: 1.5rem;"></div>
+
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <div class="empty-state-icon">
+                    <i class="fa-solid fa-images"></i>
+                </div>
+                <h3>Your album has no photos yet</h3>
+                <p>Your caregiver can upload photos and memories of family and friends here.</p>
+            </div>
+
+            <div id="albumGrid" class="album-grid">
+                <!-- Cards injected here -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal for Detail View -->
+    <div id="memberModal" class="modal">
+        <div class="modal-content">
+            <img id="modalImg" class="modal-image" src="" alt="Family Member">
+            <div class="modal-body">
+                <h2 id="modalTitle" class="modal-title">Name</h2>
+                <div id="modalRelation" class="modal-relation">Relation</div>
+                <div id="modalDesc" class="modal-desc"></div>
+                <div id="modalMemoriesContainer" class="modal-memories" style="display: none;">
+                    <strong><i class="fa-solid fa-lightbulb"></i> Memory Note:</strong>
+                    <span id="modalMemories"></span>
+                </div>
+                <a id="btnViewMemory" href="#" class="btn btn-primary" style="width: 100%; margin-bottom: 0.75rem; padding: 0.85rem; font-size: 1rem;">
+                    <i class="fa-solid fa-comments"></i> Conversation Memory
+                </a>
+                <button type="button" class="btn btn-secondary" onclick="closeModal()" style="width: 100%;">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Injecting patientId from Spring Model -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const patientId = /*[[${userId}]]*/ null;
+        /*]]>*/
+    </script>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (patientId) {
+                loadFamilyAlbum();
+            } else {
+                showError("Patient ID not found. Please log in again.");
+            }
+        });
+
+        function loadFamilyAlbum() {
+            document.getElementById('loadingMessage').style.display = 'block';
+            document.getElementById('albumGrid').innerHTML = '';
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+
+            fetch('/api/family-members/patient/' + patientId)
+                .then(res => {
+                    if (!res.ok) throw new Error("Could not load album records. Please try again later.");
+                    return res.json();
+                })
+                .then(data => {
+                    document.getElementById('loadingMessage').style.display = 'none';
+                    if (!data || data.length === 0) {
+                        document.getElementById('emptyState').style.display = 'block';
+                    } else {
+                        renderAlbum(data);
+                    }
+                })
+                .catch(err => {
+                    showError(err.message);
+                });
+        }
+
+        function renderAlbum(members) {
+            const grid = document.getElementById('albumGrid');
+            grid.innerHTML = '';
+            members.forEach(m => {
+                const imgUrl = m.imageFilename ? '/uploads/family-photos/' + m.imageFilename : 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="%23F0ECFF"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="16" fill="%235277D7">No Photo</text></svg>';
+                
+                const card = document.createElement('div');
+                card.className = 'album-card';
+                card.onclick = () => openModal(m);
+                
+                card.innerHTML = `
+                    <img src="${imgUrl}" alt="${m.name}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'400\\' height=\\'300\\' viewBox=\\'0 0 400 300\\'><rect width=\\'400\\' height=\\'300\\' fill=\\'%23F0ECFF\\'/><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-family=\\'sans-serif\\' font-size=\\'16\\' fill=\\'%235277D7\\'>No Photo</text></svg>'">
+                    <div class="album-card-body">
+                        <h3 class="album-card-title">${m.name}</h3>
+                        <div class="album-card-relation">${m.relation}</div>
+                        ${m.description ? `<div class="album-card-desc">${m.description}</div>` : ''}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function openModal(member) {
+            const imgUrl = member.imageFilename ? '/uploads/family-photos/' + member.imageFilename : 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><rect width="800" height="600" fill="%23F0ECFF"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="20" fill="%235277D7">No Photo</text></svg>';
+            
+            document.getElementById('modalImg').src = imgUrl;
+            document.getElementById('modalImg').alt = member.name;
+            
+            document.getElementById('modalTitle').textContent = member.name;
+            document.getElementById('modalRelation').textContent = member.relation;
+            document.getElementById('modalDesc').textContent = member.description || "";
+            
+            if (member.memories) {
+                document.getElementById('modalMemories').textContent = member.memories;
+                document.getElementById('modalMemoriesContainer').style.display = 'block';
+            } else {
+                document.getElementById('modalMemoriesContainer').style.display = 'none';
+            }
+            
+            document.getElementById('btnViewMemory').href = '/patient/conversation/' + member.id;
+            
+            document.getElementById('memberModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('memberModal').style.display = 'none';
+        }
+        
+        function showError(msg) {
+            document.getElementById('loadingMessage').style.display = 'none';
+            const errDiv = document.getElementById('errorMessage');
+            errDiv.textContent = msg;
+            errDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

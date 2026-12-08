@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pattern Recall | NeuroAlz AI</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            background: var(--surface);
+            padding: 1.5rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .game-stats {
+            display: flex;
+            gap: 1.25rem;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: var(--bg-primary);
+            padding: 0.6rem 1.25rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stat-box-level {
+            background: var(--brand-soft);
+            color: var(--brand-primary);
+            border-color: #c7d2fe;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            padding: 0.65rem 1.25rem;
+            border-radius: var(--radius-md);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-new-game {
+            background-color: var(--brand-primary);
+            color: white;
+        }
+
+        .btn-new-game:hover {
+            background-color: var(--brand-hover);
+            color: white;
+        }
+
+        .btn-back {
+            background-color: var(--surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-back:hover {
+            background-color: var(--bg-primary);
+            border-color: var(--text-muted);
+        }
+
+        /* Game Board Area */
+        .game-container {
+            background: var(--surface);
+            padding: 2.5rem 2rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+            min-height: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .message-box {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--brand-primary);
+            margin-bottom: 2rem;
+            min-height: 2.5rem;
+            transition: opacity 0.3s ease;
+        }
+
+        .sequence-display {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            min-height: 5.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .symbol-box {
+            font-size: 3.5rem;
+            width: 5.5rem;
+            height: 5.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-primary);
+            border-radius: var(--radius-lg);
+            border: 2px solid var(--border-color);
+            opacity: 0;
+            transform: scale(0.6);
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .symbol-box.visible {
+            opacity: 1;
+            transform: scale(1);
+            background: var(--surface);
+            border-color: var(--brand-primary);
+        }
+
+        /* Patient Input Area */
+        .input-area {
+            display: none;
+            width: 100%;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .input-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 600px;
+            margin-bottom: 2rem;
+        }
+
+        .btn-symbol {
+            font-size: 2.75rem;
+            background: var(--surface);
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            width: 5.25rem;
+            height: 5.25rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-symbol:hover:not(:disabled) {
+            transform: translateY(-2px);
+            border-color: var(--brand-primary);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .btn-symbol:active:not(:disabled) {
+            transform: translateY(1px);
+            background-color: var(--bg-primary);
+        }
+
+        .selected-sequence {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            background: var(--bg-primary);
+            padding: 1rem 2rem;
+            border-radius: var(--radius-lg);
+            border: 2px dashed var(--border-color);
+            min-height: 4.5rem;
+            min-width: 55%;
+        }
+
+        .selected-sequence span {
+            font-size: 2.5rem;
+        }
+        
+        .arrow {
+            color: var(--text-muted);
+            font-size: 1.25rem !important;
+        }
+
+        .result-message {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-top: 1.25rem;
+            min-height: 2.25rem;
+        }
+        .correct { color: var(--status-success); }
+        .incorrect { color: var(--status-warning); }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(37, 50, 74, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            padding: 2.5rem;
+            border-radius: var(--radius-xl);
+            text-align: center;
+            max-width: 90%;
+            width: 480px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal h2 {
+            color: var(--brand-primary);
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .modal p {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        .modal .btn-action {
+            margin: 0.4rem;
+            font-size: 1rem;
+            padding: 0.85rem 1.75rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        @media (max-width: 600px) {
+            .btn-symbol {
+                width: 4rem;
+                height: 4rem;
+                font-size: 2rem;
+            }
+            .symbol-box {
+                width: 4rem;
+                height: 4rem;
+                font-size: 2.25rem;
+            }
+            .selected-sequence span {
+                font-size: 1.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <p>Memory Care & Support</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/patient/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/patient/people"><i class="fa-solid fa-users"></i> People</a></li>
+            <li><a href="/patient/mind-games" class="active"><i class="fa-solid fa-gamepad"></i> Mind Games</a></li>
+            <li><a href="/patient/reminders"><i class="fa-solid fa-pills"></i> Reminders</a></li>
+            <li><a href="/patient/progress"><i class="fa-solid fa-chart-line"></i> Progress</a></li>
+            <li><a href="/patient/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/patient/profile"><i class="fa-solid fa-user"></i> Profile</a></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section" style="padding-bottom: 1rem;">
+            <div class="welcome-text">
+                <h1>Pattern Recall</h1>
+                <p>Observe the pattern sequence and select each item to recreate it accurately.</p>
+            </div>
+        </section>
+
+        <div class="game-header">
+            <div class="game-stats">
+                <div class="stat-box stat-box-level"><i class="fa-solid fa-layer-group"></i> Level <span id="current-level">1</span></div>
+                <div class="stat-box"><i class="fa-solid fa-rotate" style="color: var(--text-muted);"></i> Round: <span id="current-round">1</span> / 3</div>
+            </div>
+            <div class="game-controls">
+                <button type="button" class="btn-action btn-new-game" onclick="restartGame()">
+                    <i class="fa-solid fa-rotate-right"></i> Restart Game
+                </button>
+                <a href="/patient/mind-games" class="btn-action btn-back">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Games
+                </a>
+            </div>
+        </div>
+
+        <div class="game-container">
+            <div class="message-box" id="message-box">Ready to begin?</div>
+            
+            <div class="sequence-display" id="sequence-display">
+                <!-- Pattern symbols appear here -->
+            </div>
+            
+            <div class="input-area" id="input-area">
+                <div class="input-buttons" id="input-buttons">
+                    <!-- Symbol buttons appear here -->
+                </div>
+                
+                <h3 style="color: var(--text-secondary); margin-bottom: 0.5rem; font-size: 1rem; font-weight: 600;">Your Pattern:</h3>
+                <div class="selected-sequence" id="selected-sequence">
+                    <!-- Selected symbols appear here -->
+                </div>
+                
+                <div class="result-message" id="result-message"></div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Completion Modal -->
+    <div class="modal" id="completion-modal">
+        <div class="modal-content">
+            <h2 id="modal-title">Well Done! 🎉</h2>
+            <p id="modal-text">Ready for Level 2?</p>
+            <p id="modal-stats" style="font-weight: 600; color: var(--text-primary);"></p>
+            <div style="margin-top: 1.5rem;" id="modal-buttons">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Game Logic
+        const SYMBOLS = ['🔴', '🔵', '🟢', '🟡', '🟣', '🟠', '⭐', '❤️', '🌸', '☀️', '🍎', '🍌', '🍊', '🍇'];
+        
+        const levels = [
+            { length: 3 }, // Level 1
+            { length: 4 }, // Level 2
+            { length: 5 }, // Level 3
+            { length: 6 }, // Level 4
+            { length: 7 }  // Level 5
+        ];
+        
+        let currentLevel = 1;
+        let currentRound = 1;
+        const totalRounds = 3;
+        let totalSuccessfulRounds = 0;
+        
+        let currentSequence = [];
+        let patientSequence = [];
+        let isShowingSequence = false;
+        
+        const levelDisplay = document.getElementById('current-level');
+        const roundDisplay = document.getElementById('current-round');
+        const messageBox = document.getElementById('message-box');
+        const sequenceDisplay = document.getElementById('sequence-display');
+        const inputArea = document.getElementById('input-area');
+        const inputButtons = document.getElementById('input-buttons');
+        const selectedSequenceBox = document.getElementById('selected-sequence');
+        const resultMessage = document.getElementById('result-message');
+        const modal = document.getElementById('completion-modal');
+
+        let gameActivityLogged = false;
+
+        function logGameCompletion(gameName, level, details) {
+            if (gameActivityLogged) return;
+            gameActivityLogged = true;
+            fetch('/api/activity/log', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    type: 'MEMORY_GAME_PLAYED',
+                    title: 'Completed ' + gameName,
+                    description: details
+                })
+            }).catch(err => console.warn('Activity logging failed:', err));
+        }
+
+        function restartGame() {
+            gameActivityLogged = false;
+            currentLevel = 1;
+            currentRound = 1;
+            totalSuccessfulRounds = 0;
+            startRound();
+        }
+        
+        function nextLevel() {
+            gameActivityLogged = false;
+            currentLevel++;
+            currentRound = 1;
+            startRound();
+        }
+
+        function startRound() {
+            patientSequence = [];
+            isShowingSequence = true;
+            
+            levelDisplay.textContent = currentLevel;
+            roundDisplay.textContent = currentRound;
+            
+            sequenceDisplay.innerHTML = '';
+            inputArea.style.display = 'none';
+            resultMessage.textContent = '';
+            resultMessage.className = 'result-message';
+            
+            messageBox.textContent = 'Remember this pattern';
+            
+            const sequenceLength = levels[currentLevel - 1].length;
+            currentSequence = [];
+            
+            const shuffledPool = [...SYMBOLS].sort(() => 0.5 - Math.random());
+            
+            for (let i = 0; i < sequenceLength; i++) {
+                currentSequence.push(shuffledPool[i]);
+            }
+            
+            playSequence();
+        }
+        
+        function playSequence() {
+            let i = 0;
+            
+            currentSequence.forEach(symbol => {
+                const box = document.createElement('div');
+                box.className = 'symbol-box';
+                box.textContent = symbol;
+                sequenceDisplay.appendChild(box);
+            });
+            
+            const boxes = document.querySelectorAll('.symbol-box');
+            
+            setTimeout(() => {
+                const interval = setInterval(() => {
+                    if (i < boxes.length) {
+                        boxes[i].classList.add('visible');
+                        i++;
+                    } else {
+                        clearInterval(interval);
+                        setTimeout(() => {
+                            sequenceDisplay.innerHTML = '';
+                            preparePatientInput();
+                        }, 1500);
+                    }
+                }, 800);
+            }, 500);
+        }
+        
+        function preparePatientInput() {
+            isShowingSequence = false;
+            messageBox.textContent = 'Now recreate the pattern';
+            
+            inputButtons.innerHTML = '';
+            selectedSequenceBox.innerHTML = '';
+            patientSequence = [];
+            
+            const shuffledSymbols = [...currentSequence];
+            for (let i = shuffledSymbols.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffledSymbols[i], shuffledSymbols[j]] = [shuffledSymbols[j], shuffledSymbols[i]];
+            }
+            
+            shuffledSymbols.forEach(symbol => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-symbol';
+                btn.textContent = symbol;
+                btn.onclick = () => handleSymbolClick(symbol, btn);
+                inputButtons.appendChild(btn);
+            });
+            
+            inputArea.style.display = 'flex';
+        }
+        
+        function handleSymbolClick(symbol, btnElement) {
+            if (isShowingSequence || patientSequence.length >= currentSequence.length) {
+                return;
+            }
+            
+            btnElement.disabled = true;
+            btnElement.style.opacity = "0.4";
+            btnElement.style.pointerEvents = "none";
+            
+            patientSequence.push(symbol);
+            renderSelectedSequence();
+            
+            if (patientSequence.length === currentSequence.length) {
+                checkSequence();
+            }
+        }
+        
+        function renderSelectedSequence() {
+            selectedSequenceBox.innerHTML = '';
+            
+            patientSequence.forEach((sym, index) => {
+                const span = document.createElement('span');
+                span.textContent = sym;
+                selectedSequenceBox.appendChild(span);
+                
+                if (index < patientSequence.length - 1) {
+                    const arrow = document.createElement('span');
+                    arrow.className = 'arrow';
+                    arrow.textContent = '→';
+                    selectedSequenceBox.appendChild(arrow);
+                }
+            });
+        }
+        
+        function checkSequence() {
+            isShowingSequence = true;
+            
+            let isCorrect = true;
+            for (let i = 0; i < currentSequence.length; i++) {
+                if (currentSequence[i] !== patientSequence[i]) {
+                    isCorrect = false;
+                    break;
+                }
+            }
+            
+            if (isCorrect) {
+                resultMessage.textContent = 'Great job! You remembered the pattern.';
+                resultMessage.className = 'result-message correct';
+                totalSuccessfulRounds++;
+                
+                setTimeout(() => {
+                    if (currentRound < totalRounds) {
+                        currentRound++;
+                        startRound();
+                    } else {
+                        showCompletion();
+                    }
+                }, 1500);
+                
+            } else {
+                resultMessage.textContent = 'Almost! Let\'s try again.';
+                resultMessage.className = 'result-message incorrect';
+                
+                setTimeout(() => {
+                    startRound();
+                }, 2000);
+            }
+        }
+
+        function showCompletion() {
+            const title = document.getElementById('modal-title');
+            const text = document.getElementById('modal-text');
+            const stats = document.getElementById('modal-stats');
+            const buttons = document.getElementById('modal-buttons');
+            
+            if (currentLevel < 5) {
+                logGameCompletion('Pattern Recall', currentLevel, 'Completed Level ' + currentLevel + ' with ' + totalSuccessfulRounds + ' successful rounds');
+                title.textContent = 'Great Job! 🎉';
+                text.textContent = 'Ready for Level ' + (currentLevel + 1) + '?';
+                stats.innerHTML = '';
+                buttons.innerHTML = `
+                    <button class="btn-action btn-new-game" onclick="closeModal(); nextLevel();"><i class="fa-solid fa-forward-step"></i> Next Level</button>
+                    <a href="/patient/mind-games" class="btn-action btn-back">Back to Mind Games</a>
+                `;
+            } else {
+                logGameCompletion('Pattern Recall', 5, 'Completed all levels with ' + totalSuccessfulRounds + ' successful rounds');
+                title.textContent = 'Excellent! 🌟';
+                text.textContent = 'You completed all pattern recall levels.';
+                stats.innerHTML = 'Levels completed: <strong>5</strong> • Successful rounds: <strong>' + totalSuccessfulRounds + '</strong>';
+                buttons.innerHTML = `
+                    <button class="btn-action btn-new-game" onclick="closeModal(); restartGame();"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
+                    <a href="/patient/mind-games" class="btn-action btn-back">Back to Mind Games</a>
+                `;
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        setTimeout(() => {
+            startRound();
+        }, 500);
+        
+    </script>
+</body>
+</html>

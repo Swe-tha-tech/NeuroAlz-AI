@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Patients | NeuroAlz AI</title>
+    <meta name="description" content="Caregiver directory for reviewing linked Alzheimer's patients and managing care routines.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .patients-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Top Action Bar */
+        .directory-toolbar {
+            background: var(--surface-card);
+            border-radius: var(--radius-md);
+            padding: 18px 24px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            margin-bottom: 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            max-width: 440px;
+            min-width: 260px;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 11px 16px 11px 44px;
+            border: 1px solid var(--border-input);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+            background-color: var(--bg-primary);
+        }
+
+        .search-input:focus {
+            background-color: #FFFFFF;
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px var(--brand-focus-ring);
+        }
+
+        .btn-link-new {
+            background-color: var(--brand-primary);
+            color: #FFFFFF !important;
+            padding: 11px 20px;
+            border-radius: var(--radius-sm);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 6px rgba(82, 119, 215, 0.25);
+            transition: background-color var(--transition-fast), transform var(--transition-fast);
+        }
+
+        .btn-link-new:hover {
+            background-color: var(--brand-hover);
+            transform: translateY(-1px);
+        }
+
+        /* Patients Card Grid */
+        .patients-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .patient-directory-card {
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+        }
+
+        .patient-directory-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+            border-color: rgba(82, 119, 215, 0.3);
+        }
+
+        .patient-card-header {
+            padding: 22px 24px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .patient-avatar {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--brand-primary), #759BFF);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(82, 119, 215, 0.25);
+        }
+
+        .patient-header-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .patient-header-details h3 {
+            font-size: 1.25rem;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .patient-code-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background-color: var(--surface-soft-blue);
+            color: var(--brand-primary);
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: var(--radius-pill);
+            letter-spacing: 0.5px;
+            border: 1px solid rgba(82, 119, 215, 0.2);
+        }
+
+        /* Card Body & Info */
+        .patient-card-body {
+            padding: 20px 24px;
+            flex: 1;
+        }
+
+        .info-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+        }
+
+        .info-item i {
+            color: var(--brand-primary);
+            width: 20px;
+            text-align: center;
+            margin-top: 3px;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            min-width: 130px;
+            flex-shrink: 0;
+        }
+
+        .info-value {
+            color: var(--text-primary);
+            word-break: break-word;
+            flex: 1;
+        }
+
+        .info-value a {
+            color: var(--brand-primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .info-value a:hover {
+            text-decoration: underline;
+        }
+
+        /* Card Actions Section */
+        .patient-card-actions {
+            padding: 16px 24px 20px;
+            background-color: #FAFCFF;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .actions-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .action-buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 10px 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-decoration: none;
+            border-radius: var(--radius-sm);
+            transition: all var(--transition-fast);
+            text-align: center;
+            min-height: 40px;
+        }
+
+        .btn-action-reports {
+            background-color: var(--surface-soft-blue);
+            color: var(--brand-primary);
+            border: 1px solid rgba(82, 119, 215, 0.2);
+        }
+        .btn-action-reports:hover {
+            background-color: var(--brand-primary);
+            color: #FFFFFF;
+        }
+
+        .btn-action-meds {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            border: 1px solid var(--success-border);
+        }
+        .btn-action-meds:hover {
+            background-color: var(--success-main);
+            color: #FFFFFF;
+        }
+
+        .btn-action-safety {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            border: 1px solid var(--warning-border);
+        }
+        .btn-action-safety:hover {
+            background-color: var(--warning-main);
+            color: #FFFFFF;
+        }
+
+        .btn-action-activities {
+            background-color: var(--surface-lavender);
+            color: #6B46C1;
+            border: 1px solid #E9D8FD;
+        }
+        .btn-action-activities:hover {
+            background-color: #6B46C1;
+            color: #FFFFFF;
+        }
+
+        /* Empty & No results states */
+        .empty-state-card {
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            padding: 60px 24px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            border: 1px dashed var(--border-input);
+            margin-bottom: 40px;
+        }
+
+        .empty-state-icon {
+            font-size: 3.5rem;
+            color: var(--brand-primary);
+            margin-bottom: 18px;
+        }
+
+        .empty-state-card h2 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .empty-state-card p {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            max-width: 520px;
+            margin: 0 auto 26px;
+            line-height: 1.6;
+        }
+
+        .no-results-message {
+            display: none;
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            padding: 40px;
+            text-align: center;
+            color: var(--text-secondary);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+        }
+
+        @media (max-width: 768px) {
+            .directory-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .search-box {
+                max-width: 100%;
+            }
+            .btn-link-new {
+                width: 100%;
+                justify-content: center;
+            }
+            .action-buttons-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Caregiver Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-user-doctor"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Caregiver</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/caregiver/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/caregiver/patients" class="active"><i class="fa-solid fa-users"></i> My Patients</a></li>
+            <li><a href="/caregiver/activities"><i class="fa-solid fa-chart-line"></i> Activities</a></li>
+            <li><a href="/caregiver/medications"><i class="fa-solid fa-pills"></i> Medications</a></li>
+            <li><a href="/caregiver/location-alerts"><i class="fa-solid fa-location-dot"></i> Location Alerts</a></li>
+            <li><a href="/caregiver/reports"><i class="fa-solid fa-file-medical"></i> Reports</a></li>
+            <li>
+                <a href="/caregiver/notifications">
+                    <i class="fa-solid fa-bell"></i> Notifications 
+                    <span class="badge" th:if="${unreadNotificationCount != null && unreadNotificationCount > 0}" th:text="${unreadNotificationCount}">0</span>
+                </a>
+            </li>
+            <li>
+                <a href="/caregiver/people-approval">
+                    <i class="fa-solid fa-user-check"></i> People Approval 
+                    <span class="badge badge-info" th:if="${pendingPeopleCount > 0}" th:text="${pendingPeopleCount}">0</span>
+                </a>
+            </li>
+            <li><a href="/caregiver/geofence"><i class="fa-solid fa-map-location-dot"></i> Safety Zone</a></li>
+            <li><a href="/caregiver/link-patient"><i class="fa-solid fa-link"></i> Link Patient</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <!-- Welcome / Page Header Section -->
+        <section class="welcome-section">
+            <div class="welcome-text">
+                <h1>My Patients Directory</h1>
+                <p>Manage and monitor all patients linked to your caregiver account.</p>
+            </div>
+            <div class="stat-badge">
+                <i class="fa-solid fa-users"></i> Total Patients: <span th:text="${patientCount}">0</span>
+            </div>
+        </section>
+
+        <div class="patients-container">
+
+            <!-- Toolbar: Search & Link New Patient -->
+            <div class="directory-toolbar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="text" id="patientSearch" class="search-input" placeholder="Search by patient name or code..." onkeyup="filterPatients()" aria-label="Search patients">
+                </div>
+                <div class="toolbar-actions">
+                    <a href="/caregiver/link-patient" class="btn-link-new">
+                        <i class="fa-solid fa-user-plus"></i> Link New Patient
+                    </a>
+                </div>
+            </div>
+
+            <!-- Empty State: When No Patients Are Linked -->
+            <div th:if="${!hasLinkedPatients}" class="empty-state-card">
+                <i class="fa-solid fa-users-slash empty-state-icon" aria-hidden="true"></i>
+                <h2>No Patients Linked Yet</h2>
+                <p>
+                    You do not currently have any patients linked to your caregiver account.
+                    Link a patient using their unique Patient Code to monitor medication reminders, safety zones, daily activities, and progress reports.
+                </p>
+                <a href="/caregiver/link-patient" class="btn-link-new" style="display: inline-flex; max-width: 240px; margin: 0 auto; justify-content: center;">
+                    <i class="fa-solid fa-link"></i> Link a Patient Now
+                </a>
+            </div>
+
+            <!-- Linked Patients Grid -->
+            <div th:if="${hasLinkedPatients}" id="patientsGrid" class="patients-grid">
+                <div th:each="patient : ${patients}" class="patient-directory-card" 
+                     th:attr="data-name=${patient.fullName}, data-code=${patient.patientCode}">
+                    
+                    <!-- Card Header -->
+                    <div class="patient-card-header">
+                        <div class="patient-avatar">
+                            <span th:text="${#strings.substring(patient.fullName, 0, 1)}">P</span>
+                        </div>
+                        <div class="patient-header-details">
+                            <h3 th:text="${patient.fullName}">Patient Name</h3>
+                            <span class="patient-code-tag">
+                                <i class="fa-solid fa-id-card"></i>
+                                <span th:text="${patient.hasPatientCode ? patient.patientCode : 'No Code'}">PAT1001</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Card Body: Patient Details -->
+                    <div class="patient-card-body">
+                        <ul class="info-list">
+                            <li class="info-item">
+                                <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                                <span class="info-label">Email:</span>
+                                <span class="info-value" th:text="${patient.email}">patient@example.com</span>
+                            </li>
+                            <li class="info-item">
+                                <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                                <span class="info-label">Phone:</span>
+                                <span class="info-value" th:if="${patient.hasPhone}">
+                                    <a th:href="'tel:' + ${patient.phone}" th:text="${patient.phone}">+1234567890</a>
+                                </span>
+                                <span class="info-value text-muted" th:unless="${patient.hasPhone}" style="color: var(--text-muted); font-style: italic;">
+                                    Not provided
+                                </span>
+                            </li>
+                            <li class="info-item">
+                                <i class="fa-solid fa-phone-volume" aria-hidden="true"></i>
+                                <span class="info-label">Emergency Contact:</span>
+                                <span class="info-value text-muted" th:text="${patient.hasEmergencyContact ? patient.emergencyContact : 'Not configured'}" style="color: var(--text-muted); font-style: italic;">
+                                    Not configured
+                                </span>
+                            </li>
+                            <li class="info-item">
+                                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                                <span class="info-label">Member Since:</span>
+                                <span class="info-value" th:text="${patient.formattedCreatedAt}">Oct 10, 2026</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Card Actions: Direct navigation to existing modules -->
+                    <div class="patient-card-actions">
+                        <span class="actions-label">Quick Actions</span>
+                        <div class="action-buttons-grid">
+                            <a th:href="@{/caregiver/reports(patientId=${patient.id})}" class="btn-action btn-action-reports" title="View Patient Reports">
+                                <i class="fa-solid fa-file-medical"></i> Reports
+                            </a>
+                            <a href="/caregiver/medications" class="btn-action btn-action-meds" title="Monitor Medications">
+                                <i class="fa-solid fa-pills"></i> Medications
+                            </a>
+                            <a href="/caregiver/geofence" class="btn-action btn-action-safety" title="Safety Zone & Geofence">
+                                <i class="fa-solid fa-map-location-dot"></i> Safety Zone
+                            </a>
+                            <a href="/caregiver/activities" class="btn-action btn-action-activities" title="View Activities">
+                                <i class="fa-solid fa-chart-line"></i> Activities
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- No search results feedback -->
+            <div id="noSearchResults" class="no-results-message">
+                <i class="fa-solid fa-magnifying-glass" style="font-size: 2rem; color: var(--text-muted); margin-bottom: 12px; display: block;"></i>
+                <h3 style="margin-bottom: 6px;">No Matching Patients Found</h3>
+                <p>Try searching with a different name or patient code.</p>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+
+        function filterPatients() {
+            const query = document.getElementById('patientSearch').value.toLowerCase().trim();
+            const cards = document.querySelectorAll('.patient-directory-card');
+            const noResults = document.getElementById('noSearchResults');
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+                const name = (card.getAttribute('data-name') || '').toLowerCase();
+                const code = (card.getAttribute('data-code') || '').toLowerCase();
+
+                if (name.includes(query) || code.includes(query)) {
+                    card.style.display = '';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            if (noResults) {
+                if (cards.length > 0 && visibleCount === 0) {
+                    noResults.style.display = 'block';
+                } else {
+                    noResults.style.display = 'none';
+                }
+            }
+        }
+    </script>
+</body>
+</html>

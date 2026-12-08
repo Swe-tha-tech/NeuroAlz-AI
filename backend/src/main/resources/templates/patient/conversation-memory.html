@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversation Memory | NeuroAlz AI</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .memory-layout {
+            display: grid;
+            grid-template-columns: minmax(320px, 380px) 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        .person-sidebar-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .person-photo {
+            width: 100%;
+            height: 280px;
+            object-fit: cover;
+            background-color: var(--bg-primary);
+        }
+
+        .person-body {
+            padding: 1.75rem;
+        }
+
+        .person-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0 0 0.25rem;
+        }
+
+        .person-relation {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--brand-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+            display: inline-block;
+            background: var(--brand-soft);
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius-full);
+        }
+
+        .person-desc {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+
+        .btn-start-conversation {
+            background: var(--status-success);
+            color: white;
+            border: none;
+            padding: 0.9rem 1.5rem;
+            font-size: 1.05rem;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 2px 4px rgba(22, 101, 52, 0.2);
+        }
+
+        .btn-start-conversation:hover {
+            background: #15803d;
+            transform: translateY(-1px);
+        }
+
+        .btn-stop-recording {
+            background: var(--status-error);
+            color: white;
+            border: none;
+            padding: 0.9rem 1.5rem;
+            font-size: 1.05rem;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            animation: pulse-border 1.5s infinite;
+        }
+
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+            70% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+
+        .recording-indicator {
+            color: var(--status-error);
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-top: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .timer {
+            font-size: 1.75rem;
+            font-family: monospace;
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .memories-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .memory-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s ease;
+        }
+
+        .memory-card.latest {
+            border-left: 5px solid var(--brand-primary);
+            background: linear-gradient(180deg, #FFFFFF 0%, var(--brand-soft) 100%);
+        }
+
+        .memory-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .memory-date {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .latest-badge {
+            background: var(--brand-primary);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius-full);
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .memory-summary {
+            font-size: 1.05rem;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .main-summary-box {
+            border: 2px solid #d8b4fe;
+            background: linear-gradient(135deg, #faf5ff 0%, var(--lavender-soft) 100%);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        @media (max-width: 900px) {
+            .memory-layout {
+                grid-template-columns: 1fr;
+            }
+            .person-photo {
+                height: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <p>Memory Care & Support</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/patient/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/patient/people"><i class="fa-solid fa-users"></i> People</a></li>
+            <li><a href="/patient/mind-games"><i class="fa-solid fa-gamepad"></i> Mind Games</a></li>
+            <li><a href="/patient/reminders"><i class="fa-solid fa-pills"></i> Reminders</a></li>
+            <li><a href="/patient/progress"><i class="fa-solid fa-chart-line"></i> Progress</a></li>
+            <li><a href="/patient/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/patient/profile"><i class="fa-solid fa-user"></i> Profile</a></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div class="welcome-text">
+                <h1 th:if="${familyMember != null}">Conversation Memory: <span th:text="${familyMember.name}"></span></h1>
+                <h1 th:if="${person != null}">Conversation Memory: <span th:text="${person.name}"></span></h1>
+                <p>Record conversations and capture comforting summaries to remember key details.</p>
+            </div>
+            <div>
+                <a th:if="${familyMember != null}" href="/patient/family-album" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Album
+                </a>
+                <a th:if="${person != null}" th:href="@{'/patient/person-profile/' + ${person.id}}" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Profile
+                </a>
+            </div>
+        </section>
+
+        <div class="memory-layout">
+            <!-- Person Sidebar & Recording Card -->
+            <div class="person-sidebar-card">
+                <img th:if="${familyMember != null and familyMember.imageFilename != null}"
+                    th:src="@{'/uploads/family-photos/' + ${familyMember.imageFilename}}" alt="Family Member" class="person-photo">
+                <img th:if="${familyMember != null and familyMember.imageFilename == null}"
+                    src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='280' viewBox='0 0 400 280'><rect width='400' height='280' fill='%23F0ECFF'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='18' fill='%235277D7'>No Photo Available</text></svg>" alt="Family Member" class="person-photo">
+                <img th:if="${person != null and person.imageFilename != null}"
+                    th:src="@{'/uploads/people-photos/' + ${person.imageFilename}}" alt="Person" class="person-photo">
+                <img th:if="${person != null and person.imageFilename == null}"
+                    src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='280' viewBox='0 0 400 280'><rect width='400' height='280' fill='%23F0ECFF'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='18' fill='%235277D7'>No Photo Available</text></svg>" alt="Person" class="person-photo">
+                
+                <div class="person-body">
+                    <h3 class="person-title" th:if="${familyMember != null}" th:text="${familyMember.name}">Name</h3>
+                    <div class="person-relation" th:if="${familyMember != null}" th:text="${familyMember.relation}">Relation</div>
+                    <div class="person-desc" th:if="${familyMember != null and familyMember.description != null}" th:text="${familyMember.description}"></div>
+
+                    <h3 class="person-title" th:if="${person != null}" th:text="${person.name}">Name</h3>
+                    <div class="person-relation" th:if="${person != null}" th:text="${person.relationship}">Relationship</div>
+                    <div class="person-desc" th:if="${person != null and person.description != null}" th:text="${person.description}"></div>
+
+                    <button id="btnStart" class="btn-start-conversation" onclick="startRecording()">
+                        <i class="fa-solid fa-microphone"></i> Start Conversation
+                    </button>
+
+                    <button id="btnDemoStart" class="btn btn-secondary" onclick="startDemoConversation()" style="margin-top: 0.75rem; width: 100%;">
+                        <i class="fa-solid fa-flask"></i> Demo Conversation
+                    </button>
+
+                    <button id="btnStop" class="btn-stop-recording" onclick="stopRecording()" style="display: none;">
+                        <i class="fa-solid fa-stop"></i> Stop Recording
+                    </button>
+
+                    <div id="demoContainer" style="display: none; margin-top: 1rem; padding: 1rem; background: var(--bg-primary); border-radius: var(--radius-md); border: 1px solid var(--border-color); text-align: left;">
+                        <label for="demoConversationText" style="font-weight: 600; font-size: 0.9rem; color: var(--text-primary); display: block; margin-bottom: 0.5rem;">Enter conversation text:</label>
+                        <textarea id="demoConversationText" rows="4" class="form-control" style="resize: vertical; font-size: 0.95rem;">Hello, this is my friend Priya. She is my school time friend. We studied together at school and she likes music.</textarea>
+                        <button type="button" id="btnSaveDemo" class="btn btn-primary" onclick="processDemoMemory()" style="margin-top: 0.75rem; width: 100%;">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Memory
+                        </button>
+                    </div>
+
+                    <div id="recordingIndicator" class="recording-indicator" style="display: none;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="fa-solid fa-circle" style="color: var(--status-error); font-size: 0.8rem;"></i> Recording in progress...
+                        </div>
+                        <div id="timer" class="timer">00:00</div>
+                        <div style="margin-top: 0.5rem; display: flex; align-items: center; gap: 0.5rem; width: 100%;">
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">Mic Level:</span>
+                            <div style="flex-grow: 1; height: 8px; background: var(--border-color); border-radius: var(--radius-full); overflow: hidden;">
+                                <div id="rmsMeter" style="width: 0%; height: 100%; background: var(--status-success); transition: width 0.1s;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="liveTranscriptionContainer" style="display: none; margin-top: 1rem; padding: 0.75rem; background: var(--bg-primary); border-radius: var(--radius-md); font-style: italic; color: var(--text-secondary); text-align: left;">
+                        <strong style="font-size: 0.85rem;">Live Transcription:</strong>
+                        <p id="liveTranscriptionText" style="margin-top: 0.25rem; margin-bottom: 0; min-height: 20px; font-size: 0.9rem;"></p>
+                    </div>
+
+                    <div id="recordingStatus" style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.95rem; font-weight: 500;"></div>
+
+                    <div id="audioPlayback" class="audio-player-container" style="display: none; margin-top: 1.25rem; text-align: left;">
+                        <p style="font-weight: 600; color: var(--status-success); margin-bottom: 0.5rem; font-size: 0.9rem;">
+                            <i class="fa-solid fa-check"></i> Recording captured!
+                        </p>
+                        <audio id="audioPlayer" controls style="width: 100%; outline: none; margin-bottom: 0.75rem;"></audio>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <button type="button" class="btn btn-secondary" onclick="recordAgain()" style="width: 100%;">
+                                <i class="fa-solid fa-rotate-right"></i> Record Again
+                            </button>
+                            <button type="button" class="btn btn-primary" id="btnProcessMemory" style="display: none; width: 100%;" onclick="processMemory()">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Memory
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="aiResults" style="display: none; margin-top: 1.25rem; text-align: left; background: var(--lavender-soft); padding: 1.25rem; border-radius: var(--radius-md); border-left: 4px solid var(--brand-primary);">
+                        <h4 style="margin-top: 0; color: var(--text-primary); font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em;">Transcription</h4>
+                        <p id="transcriptionText" style="font-size: 0.95rem; color: var(--text-secondary); white-space: pre-wrap; margin-bottom: 1rem;"></p>
+                        <h4 style="color: var(--text-primary); font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0;">Summary</h4>
+                        <p id="summaryText" style="font-size: 0.95rem; color: var(--text-secondary); white-space: pre-wrap; margin-bottom: 0;"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conversation Memories & Main Summary -->
+            <div class="memories-container">
+                
+                <!-- Main Summary Section -->
+                <div th:if="${person != null}" class="main-summary-box">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #e9d5ff; padding-bottom: 0.75rem;">
+                        <span style="color: #7e22ce; font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="fa-solid fa-brain"></i> Memory Summary
+                        </span>
+                        <button type="button" onclick="rebuildMainSummary()" id="btnRebuildSummary" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.35rem 0.75rem;">
+                            <i class="fa-solid fa-rotate"></i> Rebuild
+                        </button>
+                    </div>
+                    <div>
+                        <span id="pageMainSummary" th:if="${person.mainSummary != null and !person.mainSummary.trim().isEmpty()}" th:text="${person.mainSummary}" style="white-space: pre-wrap; font-size: 1.05rem; color: var(--text-primary); line-height: 1.6;"></span>
+                        <span id="pageMainSummary" th:if="${person.mainSummary == null or person.mainSummary.trim().isEmpty()}" style="white-space: pre-wrap; font-size: 1rem; color: var(--text-muted); font-style: italic;">No important memories synthesized yet. Start a conversation to capture memories.</span>
+                    </div>
+                </div>
+
+                <h3 th:if="${person != null}" style="color: var(--text-primary); margin: 0.5rem 0 0; font-size: 1.2rem; font-weight: 700;">Recorded Conversations</h3>
+
+                <div th:if="${memories == null or memories.empty}" class="empty-state">
+                    <div class="empty-state-icon">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+                    <h3>No previous conversations yet</h3>
+                    <p>Click "Start Conversation" or "Demo Conversation" to begin recording a memory.</p>
+                </div>
+
+                <div th:each="memory, iterStat : ${memories}" class="memory-card" th:classappend="${iterStat.index == 0} ? 'latest' : ''">
+                    <div class="memory-card-header">
+                        <span class="memory-date">
+                            <i class="fa-regular fa-clock"></i>
+                            <span th:text="${#temporals.format(memory.createdAt, 'MMMM dd, yyyy • hh:mm a')}">Date</span>
+                        </span>
+                        <span th:if="${iterStat.index == 0}" class="latest-badge">Latest Conversation</span>
+                    </div>
+                    <div class="memory-summary" th:if="${memory.transcription != null}" style="margin-bottom: 1rem;">
+                        <strong style="display: block; margin-bottom: 0.25rem; color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em;">Transcription:</strong>
+                        <span th:text="${memory.transcription}" style="display: block; white-space: pre-wrap; color: var(--text-primary); font-size: 1rem;"></span>
+                    </div>
+                    <div class="memory-summary" th:if="${memory.summary != null}">
+                        <strong style="display: block; margin-bottom: 0.25rem; color: var(--brand-primary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em;">Summary:</strong>
+                        <span th:text="${memory.summary}" style="white-space: pre-wrap; color: var(--text-primary); font-size: 1rem;"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        let mediaRecorder;
+        let audioChunks = [];
+        let stream;
+        let timerInterval;
+        let startTime;
+        let currentMemoryId = null;
+
+        let speechRecognition;
+        let finalTranscript = '';
+        let isRecording = false;
+        let recognitionRestarting = false;
+
+        const btnStart = document.getElementById('btnStart');
+        const btnDemoStart = document.getElementById('btnDemoStart');
+        const btnStop = document.getElementById('btnStop');
+        const recordingIndicator = document.getElementById('recordingIndicator');
+        const timerDisplay = document.getElementById('timer');
+        const recordingStatus = document.getElementById('recordingStatus');
+        const audioPlayback = document.getElementById('audioPlayback');
+        const audioPlayer = document.getElementById('audioPlayer');
+
+        function startDemoConversation() {
+            btnStart.style.display = 'none';
+            btnDemoStart.style.display = 'none';
+            document.getElementById('demoContainer').style.display = 'block';
+            recordingStatus.textContent = "Demo mode active. Edit the text and click Generate.";
+            recordingStatus.style.color = 'var(--brand-primary)';
+        }
+
+        async function processDemoMemory() {
+            const text = document.getElementById('demoConversationText').value.trim();
+            if (!text) {
+                recordingStatus.textContent = "Please enter conversation text.";
+                recordingStatus.style.color = 'var(--status-error)';
+                return;
+            }
+
+            const btnSaveDemo = document.getElementById('btnSaveDemo');
+            btnSaveDemo.disabled = true;
+            recordingStatus.textContent = "Processing demo memory...";
+            recordingStatus.style.color = 'var(--brand-primary)';
+
+            try {
+                const fetchUrl = window.location.pathname + '/demo';
+                const response = await fetch(fetchUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ transcription: text })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    recordingStatus.textContent = "Memory created successfully.";
+                    recordingStatus.style.color = 'var(--status-success)';
+
+                    document.getElementById('aiResults').style.display = 'block';
+                    document.getElementById('transcriptionText').textContent = data.transcription;
+                    document.getElementById('summaryText').textContent = data.summary;
+                    document.getElementById('demoContainer').style.display = 'none';
+
+                    if (data.mainSummary !== undefined) {
+                        const summaryEl = document.getElementById('pageMainSummary');
+                        if (summaryEl) {
+                            summaryEl.textContent = data.mainSummary || "No important memories recorded yet.";
+                            summaryEl.style.color = data.mainSummary ? "var(--text-primary)" : "var(--text-muted)";
+                            summaryEl.style.fontStyle = data.mainSummary ? "normal" : "italic";
+                        }
+                    }
+                } else {
+                    recordingStatus.textContent = data.error || "Demo processing failed.";
+                    recordingStatus.style.color = 'var(--status-error)';
+                    btnSaveDemo.disabled = false;
+                }
+            } catch (error) {
+                console.error("Demo error:", error);
+                recordingStatus.textContent = "Processing failed. Please try again.";
+                recordingStatus.style.color = 'var(--status-error)';
+                btnSaveDemo.disabled = false;
+            }
+        }
+
+        async function startRecording() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                if (!window.isSecureContext) {
+                    recordingStatus.textContent = "Microphone requires HTTPS on mobile. Open NeuroAlz using HTTPS or localhost.";
+                } else {
+                    recordingStatus.textContent = "Your browser does not support audio recording.";
+                }
+                recordingStatus.style.color = 'var(--status-error)';
+                return;
+            }
+
+            recordingStatus.textContent = "Allow microphone access when requested.";
+            recordingStatus.style.color = 'var(--brand-primary)';
+
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                });
+            } catch (error) {
+                console.error("[RECORDING] getUserMedia failed:", error);
+                recordingStatus.style.color = 'var(--status-error)';
+                if (!window.isSecureContext) {
+                    recordingStatus.textContent = "Microphone requires HTTPS on mobile. Open NeuroAlz using HTTPS or localhost.";
+                } else if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+                    recordingStatus.textContent = "Microphone permission was denied. Open browser settings and allow microphone access.";
+                } else {
+                    recordingStatus.textContent = "Microphone access failed: " + error.name + ".";
+                }
+                return;
+            }
+
+            const audioTracks = stream.getAudioTracks();
+            if (audioTracks.length === 0) {
+                recordingStatus.textContent = "Microphone was not captured. Please check your microphone input device.";
+                recordingStatus.style.color = 'var(--status-error)';
+                return;
+            }
+
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const clonedStream = stream.clone();
+                const source = audioContext.createMediaStreamSource(clonedStream);
+                const analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                const rmsMeter = document.getElementById('rmsMeter');
+
+                const rmsInterval = setInterval(() => {
+                    analyser.getByteTimeDomainData(dataArray);
+                    let sumSquares = 0.0;
+                    for (let i = 0; i < dataArray.length; i++) {
+                        const norm = (dataArray[i] / 128.0) - 1.0;
+                        sumSquares += norm * norm;
+                    }
+                    const rms = Math.sqrt(sumSquares / dataArray.length);
+
+                    if (rmsMeter) {
+                        let percentage = Math.min(100, Math.floor(rms * 400));
+                        rmsMeter.style.width = percentage + '%';
+                        rmsMeter.style.background = rms < 0.01 ? 'var(--status-error)' : 'var(--status-success)';
+                    }
+                }, 250);
+
+                window.rmsInterval = rmsInterval;
+            } catch (e) {
+                console.log("Could not set up AudioContext diagnostic", e);
+            }
+
+            let selectedMimeType = '';
+            const types = [
+                'audio/webm;codecs=opus',
+                'audio/webm',
+                'audio/mp4',
+                'audio/ogg;codecs=opus'
+            ];
+            for (const t of types) {
+                if (MediaRecorder.isTypeSupported(t)) {
+                    selectedMimeType = t;
+                    break;
+                }
+            }
+
+            try {
+                if (selectedMimeType) {
+                    mediaRecorder = new MediaRecorder(stream, { mimeType: selectedMimeType });
+                } else {
+                    mediaRecorder = new MediaRecorder(stream);
+                }
+            } catch (error) {
+                console.error("[RECORDING] MediaRecorder creation failed:", error);
+                recordingStatus.textContent = "Recording failed to start.";
+                return;
+            }
+
+            audioChunks = [];
+
+            mediaRecorder.ondataavailable = event => {
+                if (event.data && event.data.size > 0) {
+                    audioChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = async () => {
+                if (window.rmsInterval) clearInterval(window.rmsInterval);
+
+                const actualMimeType = mediaRecorder.mimeType || selectedMimeType || "audio/webm";
+                const audioBlob = new Blob(audioChunks, { type: actualMimeType });
+
+                if (audioBlob.size === 0) {
+                    recordingStatus.textContent = "Recording failed: no audio data was captured.";
+                    recordingStatus.style.color = 'var(--status-error)';
+                    audioPlayback.style.display = 'none';
+                    return;
+                }
+
+                const audioUrl = URL.createObjectURL(audioBlob);
+                audioPlayer.src = audioUrl;
+
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                }
+
+                recordingIndicator.style.display = 'none';
+                recordingStatus.textContent = "Uploading recording...";
+                recordingStatus.style.color = 'var(--brand-primary)';
+
+                try {
+                    const formData = new FormData();
+                    let ext = '.webm';
+                    if (actualMimeType.includes('mp4')) ext = '.mp4';
+                    else if (actualMimeType.includes('ogg')) ext = '.ogg';
+                    else if (actualMimeType.includes('wav')) ext = '.wav';
+
+                    const uploadFilename = 'recording' + ext;
+                    formData.append('audio', audioBlob, uploadFilename);
+
+                    const fetchUrl = window.location.pathname + '/audio';
+                    const response = await fetch(fetchUrl, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        recordingStatus.textContent = "Conversation saved successfully";
+                        recordingStatus.style.color = 'var(--status-success)';
+
+                        if (data.audioUrl) {
+                            audioPlayer.src = data.audioUrl;
+                            audioPlayer.load();
+                        }
+                        if (data.memoryId) {
+                            currentMemoryId = data.memoryId;
+                            document.getElementById('btnProcessMemory').style.display = 'block';
+                        }
+
+                        audioPlayback.style.display = 'block';
+                    } else {
+                        recordingStatus.textContent = data.error || "Upload failed. Please try again.";
+                        recordingStatus.style.color = 'var(--status-error)';
+                        audioPlayback.style.display = 'block';
+                    }
+                } catch (error) {
+                    console.error("Upload error:", error);
+                    recordingStatus.textContent = "Upload failed. Please try again.";
+                    recordingStatus.style.color = 'var(--status-error)';
+                    audioPlayback.style.display = 'block';
+                }
+            };
+
+            isRecording = true;
+            mediaRecorder.start(1000);
+            
+            btnStart.style.display = 'none';
+            if (btnDemoStart) btnDemoStart.style.display = 'none';
+            btnStop.style.display = 'inline-flex';
+            recordingIndicator.style.display = 'flex';
+            document.getElementById('liveTranscriptionContainer').style.display = 'none';
+            audioPlayback.style.display = 'none';
+            recordingStatus.textContent = "Recording in progress...";
+            recordingStatus.style.color = 'var(--status-success)';
+
+            startTime = Date.now();
+            updateTimer();
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+
+            clearInterval(timerInterval);
+            btnStop.style.display = 'none';
+        }
+
+        function recordAgain() {
+            audioPlayback.style.display = 'none';
+            document.getElementById('aiResults').style.display = 'none';
+            document.getElementById('btnProcessMemory').style.display = 'none';
+            document.getElementById('liveTranscriptionContainer').style.display = 'none';
+            document.getElementById('demoContainer').style.display = 'none';
+            btnStart.style.display = 'inline-flex';
+            if (btnDemoStart) btnDemoStart.style.display = 'inline-block';
+            timerDisplay.textContent = "00:00";
+            audioChunks = [];
+            currentMemoryId = null;
+            finalTranscript = '';
+            document.getElementById('liveTranscriptionText').textContent = '';
+            recordingStatus.textContent = "";
+        }
+
+        async function processMemory() {
+            if (!currentMemoryId) return;
+
+            const btnProcess = document.getElementById('btnProcessMemory');
+            btnProcess.disabled = true;
+
+            recordingStatus.textContent = "Transcribing conversation...";
+            recordingStatus.style.color = 'var(--brand-primary)';
+
+            try {
+                const statusInterval = setTimeout(() => {
+                    if (recordingStatus.textContent === "Transcribing conversation...") {
+                        recordingStatus.textContent = "Generating summary...";
+                    }
+                }, 4000);
+
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                let textToSend = finalTranscript.trim();
+                if (!textToSend) {
+                    textToSend = "No speech was detected. Please speak clearly and try again.";
+                }
+
+                const response = await fetch(`/patient/conversation/${currentMemoryId}/process`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ transcription: textToSend })
+                });
+
+                const data = await response.json();
+
+                clearTimeout(statusInterval);
+
+                if (response.ok) {
+                    recordingStatus.textContent = "Memory created successfully.";
+                    recordingStatus.style.color = 'var(--status-success)';
+                    btnProcess.style.display = 'none';
+
+                    document.getElementById('transcriptionText').textContent = data.transcription || "No transcription available.";
+                    document.getElementById('summaryText').textContent = data.summary || "No summary available.";
+                    document.getElementById('aiResults').style.display = 'block';
+
+                    if (data.mainSummary !== undefined) {
+                        const summaryEl = document.getElementById('pageMainSummary');
+                        if (summaryEl) {
+                            summaryEl.textContent = data.mainSummary || "No important memories recorded yet.";
+                            summaryEl.style.color = data.mainSummary ? "var(--text-primary)" : "var(--text-muted)";
+                            summaryEl.style.fontStyle = data.mainSummary ? "normal" : "italic";
+                        }
+                    }
+                } else {
+                    recordingStatus.textContent = data.error || "Processing failed. Please try again.";
+                    recordingStatus.style.color = 'var(--status-error)';
+                    btnProcess.disabled = false;
+                }
+            } catch (error) {
+                console.error("Processing error:", error);
+                recordingStatus.textContent = "Processing failed. Please try again.";
+                recordingStatus.style.color = 'var(--status-error)';
+                btnProcess.disabled = false;
+            }
+        }
+
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            const seconds = String(elapsed % 60).padStart(2, '0');
+            timerDisplay.textContent = `${minutes}:${seconds}`;
+        }
+
+        async function rebuildMainSummary() {
+            const btn = document.getElementById('btnRebuildSummary');
+            if(btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Rebuilding...';
+            }
+            try {
+                const pathParts = window.location.pathname.split('/');
+                const personId = pathParts[pathParts.length - 1];
+                const response = await fetch(`/patient/person-conversation/${personId}/rebuild-summary`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    const summaryEl = document.getElementById('pageMainSummary');
+                    if (summaryEl) {
+                        summaryEl.textContent = data.mainSummary || "No important memories recorded yet.";
+                        summaryEl.style.color = data.mainSummary ? "var(--text-primary)" : "var(--text-muted)";
+                        summaryEl.style.fontStyle = data.mainSummary ? "normal" : "italic";
+                    }
+                    recordingStatus.textContent = "Main Summary rebuilt successfully.";
+                    recordingStatus.style.color = 'var(--status-success)';
+                } else {
+                    recordingStatus.textContent = data.error || "Failed to rebuild Main Summary.";
+                    recordingStatus.style.color = 'var(--status-error)';
+                }
+            } catch (error) {
+                console.error(error);
+                recordingStatus.textContent = "Failed to rebuild Main Summary.";
+                recordingStatus.style.color = 'var(--status-error)';
+            } finally {
+                if(btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-rotate"></i> Rebuild';
+                }
+            }
+        }
+    </script>
+</body>
+</html>

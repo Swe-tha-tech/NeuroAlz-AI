@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link Patient | NeuroAlz AI</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .link-card {
+            max-width: 580px;
+            margin: 2rem auto;
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            padding: 2.5rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .link-icon-badge {
+            width: 64px;
+            height: 64px;
+            border-radius: var(--radius-full);
+            background: var(--brand-soft);
+            color: var(--brand-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            margin: 0 auto 1.5rem;
+        }
+
+        .guide-box {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .guide-box ol {
+            margin: 0.5rem 0 0;
+            padding-left: 1.25rem;
+        }
+
+        .guide-box li {
+            margin-bottom: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <p>Caregiver Workspace</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/caregiver/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/caregiver/patients"><i class="fa-solid fa-users"></i> My Patients</a></li>
+            <li><a href="/caregiver/activities"><i class="fa-solid fa-chart-line"></i> Activities</a></li>
+            <li><a href="/caregiver/medications"><i class="fa-solid fa-pills"></i> Medications</a></li>
+            <li><a href="/caregiver/location-alerts"><i class="fa-solid fa-location-dot"></i> Location Alerts</a></li>
+            <li><a href="/caregiver/reports"><i class="fa-solid fa-file-medical"></i> Reports</a></li>
+            <li><a href="/caregiver/people-approval"><i class="fa-solid fa-user-check"></i> People Approval</a></li>
+            <li><a href="/caregiver/geofence"><i class="fa-solid fa-map-location-dot"></i> Safety Zone</a></li>
+            <li><a href="/caregiver/link-patient" class="active"><i class="fa-solid fa-link"></i> Link Patient</a></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section" style="margin-bottom: 1.5rem;">
+            <div class="welcome-text">
+                <h1>Link Patient</h1>
+                <p>Connect with your patient's profile to monitor their reminders, safe zones, and daily activities.</p>
+            </div>
+        </section>
+
+        <div class="link-card">
+            <div class="link-icon-badge">
+                <i class="fa-solid fa-link"></i>
+            </div>
+            
+            <h2 style="text-align: center; font-size: 1.4rem; color: var(--text-primary); margin-bottom: 0.5rem; font-weight: 700;">Connect Patient Account</h2>
+            <p style="text-align: center; color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 1.75rem;">Enter the unique Patient Code provided on the patient's dashboard.</p>
+
+            <div th:if="${error}" class="alert alert-error" style="display: block; margin-bottom: 1.25rem;">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span th:text="${error}"></span>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success" style="display: block; margin-bottom: 1.25rem;">
+                <i class="fa-solid fa-circle-check"></i>
+                <span th:text="${success}"></span>
+            </div>
+
+            <div class="guide-box">
+                <strong style="color: var(--text-primary);"><i class="fa-solid fa-circle-info" style="color: var(--brand-primary);"></i> How to find the Patient Code:</strong>
+                <ol>
+                    <li>Ask the patient or check their dashboard screen.</li>
+                    <li>The Patient Code begins with <code>PAT-</code> (e.g. <code>PAT-1001</code>).</li>
+                    <li>Enter the code exactly as displayed.</li>
+                </ol>
+            </div>
+
+            <form action="/caregiver/link-patient" method="post">
+                <div class="form-group">
+                    <label for="patientCode" class="form-label">Patient Code</label>
+                    <input type="text" id="patientCode" name="patientCode" class="form-control" placeholder="e.g. PAT-1001" required autocomplete="off" style="font-family: monospace; font-size: 1.1rem; letter-spacing: 1px;">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1rem; margin-top: 1rem;">
+                    <i class="fa-solid fa-link"></i> Link Patient to Account
+                </button>
+            </form>
+
+            <div style="text-align: center; margin-top: 1.5rem;">
+                <a href="/caregiver/dashboard" style="color: var(--brand-primary); text-decoration: none; font-weight: 600; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.4rem;">
+                    <i class="fa-solid fa-arrow-left"></i> Return to Caregiver Dashboard
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+    </script>
+</body>
+</html>

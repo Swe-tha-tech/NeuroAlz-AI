@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>People | NeuroAlz AI</title>
+    <meta name="description" content="View loved ones, doctors, and familiar faces to support memory recognition.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <script src="/js/face-api.min.js"></script>
+    <style>
+        .people-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .people-header-bar {
+            background: var(--surface-card);
+            border-radius: var(--radius-md);
+            padding: 18px 24px;
+            border: 1px solid var(--border-card);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .people-header-bar h2 {
+            font-size: 1.35rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+
+        .people-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .person-card {
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            display: flex;
+            flex-direction: column;
+            transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+        }
+
+        .person-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+            border-color: rgba(82, 119, 215, 0.3);
+        }
+
+        .person-image {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            background-color: var(--surface-soft-blue);
+        }
+
+        .person-info {
+            padding: 20px 22px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .person-info h3 {
+            margin: 0 0 6px 0;
+            color: var(--text-primary);
+            font-size: 1.25rem;
+        }
+
+        .person-info p {
+            margin: 0 0 8px 0;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .status-PENDING { background-color: var(--warning-bg); color: var(--warning-text); border: 1px solid var(--warning-border); }
+        .status-VERIFIED { background-color: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+        .status-REJECTED { background-color: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            background-color: rgba(37, 50, 74, 0.45);
+            backdrop-filter: blur(4px);
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .modal-content {
+            background-color: var(--surface-card);
+            margin: 40px auto;
+            padding: 32px;
+            border: 1px solid var(--border-card);
+            width: 90%;
+            max-width: 520px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            position: relative;
+        }
+
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 24px;
+            color: var(--text-muted);
+            font-size: 28px;
+            font-weight: 700;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close:hover { color: var(--text-primary); }
+
+        .photo-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .photo-option-btn {
+            background-color: var(--bg-primary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+            padding: 9px 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            flex: 1;
+            transition: all var(--transition-fast);
+        }
+
+        .photo-option-btn.active {
+            background-color: var(--brand-primary);
+            color: #FFFFFF;
+            border-color: var(--brand-primary);
+        }
+
+        .camera-controls button {
+            flex: 1;
+        }
+
+        .btn-delete-person {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 12px;
+            min-height: 38px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--error-border);
+            background-color: var(--surface-blush);
+            color: var(--error-text);
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: all var(--transition-fast);
+        }
+
+        .btn-delete-person:hover {
+            background-color: var(--error-bg);
+            border-color: var(--error-main);
+            color: var(--error-main);
+            box-shadow: var(--shadow-xs);
+        }
+
+        .btn-delete-person:focus-visible {
+            outline: 2px solid var(--error-main);
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Patient Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Patient</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/patient/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/patient/people" class="active"><i class="fa-solid fa-users"></i> People</a></li>
+            <li><a href="/patient/mind-games"><i class="fa-solid fa-gamepad"></i> Mind Games</a></li>
+            <li><a href="/patient/reminders"><i class="fa-solid fa-pills"></i> Reminders</a></li>
+            <li><a href="/patient/progress"><i class="fa-solid fa-chart-line"></i> Progress</a></li>
+            <li><a href="/patient/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/patient/location"><i class="fa-solid fa-location-crosshairs"></i> Location Tracking</a></li>
+            <li><a href="/patient/profile"><i class="fa-solid fa-user"></i> Profile</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section">
+            <div class="welcome-text">
+                <h1>People & Familiar Faces</h1>
+                <p>Recognize loved ones, family members, and trusted caregivers.</p>
+            </div>
+            <div class="patient-badge">
+                <i class="fa-solid fa-heart"></i> Familiar Directory
+            </div>
+        </section>
+
+        <div class="people-container">
+            <!-- Alert Banner for Feedback -->
+            <div id="peopleAlertBanner" class="alert-banner" style="display: none;" role="alert">
+                <i id="peopleAlertIcon" class="fa-solid fa-circle-check"></i>
+                <span id="peopleAlertText" style="flex: 1; font-weight: 500;"></span>
+                <button type="button" onclick="dismissAlert()" style="background: none; border: none; font-size: 1.15rem; color: inherit; cursor: pointer; padding: 0 4px; line-height: 1;" aria-label="Close alert">&times;</button>
+            </div>
+
+            <div class="people-header-bar">
+                <h2><i class="fa-solid fa-user-group"></i> Familiar Faces</h2>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <button type="button" class="card-btn card-btn-outline" style="width: auto; padding: 10px 18px;" onclick="openRecognizeModal()">
+                        <i class="fa-solid fa-camera"></i> Recognize Person
+                    </button>
+                    <button type="button" class="card-btn" style="width: auto; padding: 10px 20px;" onclick="openModal()">
+                        <i class="fa-solid fa-plus"></i> Add New Person
+                    </button>
+                </div>
+            </div>
+            
+            <div id="peopleList" class="people-grid" aria-live="polite">
+                <!-- People cards will be rendered here via JS -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Add Person Modal -->
+    <div id="addPersonModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="addPersonTitle">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()" aria-label="Close modal">&times;</span>
+            <h2 id="addPersonTitle" style="margin-bottom: 20px; font-size: 1.35rem;">Add New Person</h2>
+            <form id="addPersonForm" onsubmit="submitPerson(event)">
+                <div class="form-group">
+                    <label for="name" class="form-label">Name</label>
+                    <input type="text" id="name" class="form-control" required placeholder="e.g. Sarah Vance">
+                </div>
+                <div class="form-group">
+                    <label for="relationship" class="form-label">Relationship</label>
+                    <input type="text" id="relationship" class="form-control" required placeholder="e.g. Daughter, Family Doctor">
+                </div>
+                <div class="form-group">
+                    <label for="description" class="form-label">Notes & Memories (Optional)</label>
+                    <textarea id="description" class="form-control" rows="3" placeholder="e.g. Visits on Sunday afternoons, loves gardening"></textarea>
+                </div>
+                <div class="form-group photo-section">
+                    <label class="form-label">Photo Reference</label>
+                    <div class="photo-options">
+                        <button type="button" id="btnUploadOption" class="photo-option-btn active">
+                            <i class="fa-solid fa-upload"></i> Upload Image
+                        </button>
+                        <button type="button" id="btnCameraOption" class="photo-option-btn">
+                            <i class="fa-solid fa-camera"></i> Take Photo
+                        </button>
+                    </div>
+                    
+                    <div id="uploadSection">
+                        <input type="file" id="image" class="form-control" accept="image/jpeg,image/png,image/webp">
+                    </div>
+                    
+                    <div id="cameraSection" style="display: none;">
+                        <video id="cameraVideo" autoplay playsinline muted style="width: 100%; max-height: 250px; background: #000; border-radius: 8px; display: none;"></video>
+                        <canvas id="cameraCanvas" style="display: none;"></canvas>
+                        <img id="cameraPreview" style="width: 100%; max-height: 250px; object-fit: contain; background: #eee; border-radius: 8px; display: none;" alt="Captured preview">
+                        
+                        <div class="camera-controls" style="margin-top: 12px; display: flex; gap: 10px;">
+                            <button type="button" id="btnStartCamera" class="card-btn card-btn-outline" style="padding: 8px 14px;">Start Camera</button>
+                            <button type="button" id="btnCapture" class="card-btn" style="display: none; padding: 8px 14px;">Capture Photo</button>
+                            <button type="button" id="btnRetake" class="card-btn card-btn-outline" style="display: none; padding: 8px 14px;">Retake</button>
+                            <button type="button" id="btnStopCamera" class="card-btn card-btn-outline" style="display: none; padding: 8px 14px;">Cancel</button>
+                        </div>
+                        <p id="cameraError" style="color: var(--error-main); display: none; margin-top: 10px; font-size: 0.9rem;">Camera access is unavailable. Please use Upload Image instead.</p>
+                    </div>
+                </div>
+                <button type="submit" class="card-btn" style="margin-top: 10px;">
+                    <i class="fa-solid fa-save"></i> Save Person
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="modal-content" style="max-width: 480px; text-align: center; padding: 32px 28px;">
+            <div style="width: 56px; height: 56px; border-radius: 50%; background-color: var(--surface-blush); border: 1px solid var(--error-border); color: var(--error-main); display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 16px;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h2 id="deleteModalTitle" style="font-size: 1.28rem; color: var(--text-primary); margin-bottom: 12px;">Remove Person</h2>
+            <p id="deleteModalMessage" style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 24px;">
+                Are you sure you want to remove this person? Their saved face data will no longer be available for recognition.
+            </p>
+            <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                <button type="button" class="card-btn card-btn-outline" style="width: auto; min-width: 110px; padding: 10px 22px;" onclick="closeDeleteModal()">
+                    Cancel
+                </button>
+                <button type="button" id="btnConfirmDelete" class="card-btn" style="width: auto; min-width: 120px; padding: 10px 22px; background-color: var(--error-main); border-color: var(--error-main); color: #FFFFFF;" onclick="executeDeletePerson()">
+                    <i class="fa-solid fa-trash-can"></i> Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recognize Person Modal -->
+    <div id="recognizeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="recognizeTitle">
+        <div class="modal-content">
+            <span class="close" onclick="closeRecognizeModal()" aria-label="Close modal">&times;</span>
+            <h2 id="recognizeTitle" style="margin-bottom: 16px; font-size: 1.35rem;"><i class="fa-solid fa-face-viewfinder"></i> Recognize Person</h2>
+            <div id="recogStatus" style="margin-bottom: 16px; font-weight: 600; color: var(--brand-primary); font-size: 0.95rem;">Initializing...</div>
+            
+            <div class="camera-wrapper" style="position: relative; width: 100%; text-align: center;">
+                <video id="recogVideo" autoplay playsinline muted style="width: 100%; max-height: 280px; background: #000; border-radius: 8px; display: none;"></video>
+            </div>
+            
+            <div id="recogResult" style="display: none; margin-top: 18px; padding: 18px; border-radius: var(--radius-sm); background: var(--bg-primary); border-left: 5px solid var(--border-subtle);">
+                <h3 id="recogName" style="margin: 0 0 6px 0; color: var(--text-primary); font-size: 1.2rem;"></h3>
+                <p id="recogRel" style="margin: 0; color: var(--text-secondary);"></p>
+                <p id="recogConf" style="margin: 6px 0 0 0; font-size: 0.88rem; color: var(--text-muted);"></p>
+            </div>
+
+            <div style="margin-top: 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                <button id="btnRecogStart" type="button" class="card-btn" style="display: none; width: auto; padding: 10px 24px;" onclick="startRecognitionCamera()">Start Camera</button>
+                <button id="btnRecogCapture" type="button" class="card-btn" style="display: none; width: auto; padding: 10px 24px;" onclick="captureRecognition()">Capture & Match</button>
+                <button id="btnRecogStop" type="button" class="card-btn card-btn-outline" style="display: none; width: auto; padding: 10px 20px;" onclick="stopRecognitionCamera()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+
+        function openModal() {
+            document.getElementById('addPersonModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('addPersonModal').style.display = 'none';
+            if (typeof stopCamera === 'function') stopCamera();
+            if (typeof resetPhotoUI === 'function') resetPhotoUI();
+        }
+
+        let personToDeleteId = null;
+
+        function promptDeletePerson(id, name) {
+            personToDeleteId = id;
+            const msgEl = document.getElementById('deleteModalMessage');
+            if (msgEl) {
+                msgEl.innerText = "Are you sure you want to remove this person? Their saved face data will no longer be available for recognition.";
+            }
+            document.getElementById('deleteConfirmModal').style.display = 'block';
+        }
+
+        function closeDeleteModal() {
+            personToDeleteId = null;
+            const btn = document.getElementById('btnConfirmDelete');
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Delete';
+            }
+            document.getElementById('deleteConfirmModal').style.display = 'none';
+        }
+
+        async function executeDeletePerson() {
+            if (!personToDeleteId) return;
+
+            const btn = document.getElementById('btnConfirmDelete');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+            }
+
+            try {
+                const res = await fetch(`/api/people/${personToDeleteId}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await res.json().catch(() => ({}));
+                closeDeleteModal();
+
+                if (res.ok) {
+                    invalidateFaceRecognitionCache();
+                    showAlert('success', 'Person removed successfully.');
+                    fetchPeople();
+                } else {
+                    showAlert('error', data.error || 'Failed to remove person. Please try again.');
+                }
+            } catch (err) {
+                console.error("Delete error:", err);
+                closeDeleteModal();
+                showAlert('error', 'Network error while attempting to remove person.');
+            }
+        }
+
+        function invalidateFaceRecognitionCache() {
+            faceMatcher = null;
+            isRecogReady = false;
+            const resultBox = document.getElementById('recogResult');
+            if (resultBox) {
+                resultBox.style.display = 'none';
+            }
+            const nameEl = document.getElementById('recogName');
+            if (nameEl) nameEl.innerText = '';
+            const relEl = document.getElementById('recogRel');
+            if (relEl) relEl.innerText = '';
+            const confEl = document.getElementById('recogConf');
+            if (confEl) confEl.innerText = '';
+            const statusEl = document.getElementById('recogStatus');
+            if (statusEl) statusEl.innerText = 'Initializing...';
+        }
+
+        let alertTimeout = null;
+        function showAlert(type, message) {
+            const banner = document.getElementById('peopleAlertBanner');
+            const icon = document.getElementById('peopleAlertIcon');
+            const text = document.getElementById('peopleAlertText');
+
+            if (!banner || !icon || !text) return;
+
+            banner.className = `alert-banner alert-${type}`;
+            icon.className = type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation';
+            text.innerText = message;
+            banner.style.display = 'flex';
+
+            if (alertTimeout) clearTimeout(alertTimeout);
+            alertTimeout = setTimeout(() => {
+                banner.style.display = 'none';
+            }, 6000);
+        }
+
+        function dismissAlert() {
+            const banner = document.getElementById('peopleAlertBanner');
+            if (banner) banner.style.display = 'none';
+            if (alertTimeout) clearTimeout(alertTimeout);
+        }
+
+        window.onclick = function(event) {
+            var modal1 = document.getElementById('addPersonModal');
+            var modal2 = document.getElementById('recognizeModal');
+            var modal3 = document.getElementById('deleteConfirmModal');
+            if (event.target == modal1) closeModal();
+            if (event.target == modal2) closeRecognizeModal();
+            if (event.target == modal3) closeDeleteModal();
+        }
+
+        async function fetchPeople() {
+            try {
+                const res = await fetch('/api/people');
+                if (res.ok) {
+                    const people = await res.json();
+                    renderPeople(people);
+                }
+            } catch (err) {
+                console.error("Error fetching people", err);
+            }
+        }
+
+        function renderPeople(people) {
+            const container = document.getElementById('peopleList');
+            container.innerHTML = '';
+            
+            if (people.length === 0) {
+                container.innerHTML = '<div class="placeholder-container" style="grid-column: 1/-1; padding: 40px;"><i class="fa-solid fa-users" style="font-size: 2.8rem; width: 72px; height: 72px; margin-bottom: 16px;"></i><h3>No familiar faces added yet</h3><p>Add friends, family, or doctors so they can be recognized and reviewed.</p></div>';
+                return;
+            }
+
+            people.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'person-card';
+                card.id = `person-card-${p.id}`;
+                
+                const imgSrc = p.imageFilename ? `/uploads/family-photos/${p.imageFilename}` : '/images/brain.png';
+                
+                let statusText = p.status;
+                if (p.status === 'VERIFIED') {
+                    statusText = '✓ Ready for recognition';
+                } else if (p.status === 'REJECTED') {
+                    statusText = '✕ Not approved';
+                } else if (p.status === 'PENDING') {
+                    statusText = '⏳ Awaiting caregiver review';
+                }
+                
+                card.innerHTML = `
+                    <img src="${imgSrc}" class="person-image" alt="Photo of ${escapeHtml(p.name)}" onerror="this.src='/images/brain.png'">
+                    <div class="person-info">
+                        <h3>${escapeHtml(p.name)}</h3>
+                        <p><strong>Relationship:</strong> ${escapeHtml(p.relationship)}</p>
+                        ${p.description ? `<p style="flex-grow: 1;">${escapeHtml(p.description)}</p>` : '<div style="flex-grow: 1;"></div>'}
+                        <div style="margin-bottom: 14px; margin-top: 8px;">
+                            <span class="status-badge status-${escapeHtml(p.status)}">${statusText}</span>
+                        </div>
+                        <div class="person-card-actions" style="display: flex; gap: 8px; align-items: center; margin-top: auto; padding-top: 10px;">
+                            <a href="/patient/person-profile/${p.id}" class="card-btn card-btn-outline" style="flex: 1; text-align: center; font-size: 0.9rem; padding: 8px 12px; min-height: 38px;">
+                                <i class="fa-solid fa-user-circle"></i> View Profile
+                            </a>
+                            <button type="button" class="btn-delete-person" onclick="promptDeletePerson(${p.id}, '${escapeJsString(p.name)}')" title="Delete ${escapeHtml(p.name)}" aria-label="Delete ${escapeHtml(p.name)}">
+                                <i class="fa-solid fa-trash-can"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function escapeJsString(str) {
+            if (!str) return '';
+            return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        async function submitPerson(e) {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('name', document.getElementById('name').value);
+            formData.append('relationship', document.getElementById('relationship').value);
+            formData.append('description', document.getElementById('description').value);
+            
+            const imageFile = document.getElementById('image').files[0];
+            
+            if (capturedImageFile) {
+                formData.append('image', capturedImageFile);
+            } else if (imageFile) {
+                formData.append('image', imageFile);
+            }
+
+            try {
+                const res = await fetch('/api/people', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (res.ok) {
+                    closeModal();
+                    document.getElementById('addPersonForm').reset();
+                    fetchPeople();
+                } else {
+                    alert('Error adding person');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Network error');
+            }
+        }
+
+        let videoStream = null;
+        let capturedImageFile = null;
+
+        function resetPhotoUI() {
+            document.getElementById('uploadSection').style.display = 'block';
+            document.getElementById('cameraSection').style.display = 'none';
+            document.getElementById('btnUploadOption').classList.add('active');
+            document.getElementById('btnCameraOption').classList.remove('active');
+            capturedImageFile = null;
+            document.getElementById('image').value = '';
+        }
+
+        document.getElementById('btnUploadOption').addEventListener('click', () => {
+            resetPhotoUI();
+            stopCamera();
+        });
+
+        document.getElementById('btnCameraOption').addEventListener('click', () => {
+            document.getElementById('uploadSection').style.display = 'none';
+            document.getElementById('cameraSection').style.display = 'block';
+            document.getElementById('btnCameraOption').classList.add('active');
+            document.getElementById('btnUploadOption').classList.remove('active');
+            document.getElementById('image').value = '';
+        });
+
+        document.getElementById('btnStartCamera').addEventListener('click', startCamera);
+        document.getElementById('btnCapture').addEventListener('click', capturePhoto);
+        document.getElementById('btnRetake').addEventListener('click', retakePhoto);
+        document.getElementById('btnStopCamera').addEventListener('click', stopCamera);
+
+        async function startCamera() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("Camera API not supported in this browser.");
+                }
+                
+                stopCamera();
+
+                videoStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: { ideal: "environment" } },
+                    audio: false
+                });
+                
+                const video = document.getElementById('cameraVideo');
+                video.srcObject = videoStream;
+                video.style.display = 'block';
+                document.getElementById('cameraPreview').style.display = 'none';
+                
+                document.getElementById('btnStartCamera').style.display = 'none';
+                document.getElementById('btnCapture').style.display = 'none';
+                document.getElementById('btnRetake').style.display = 'none';
+                document.getElementById('btnStopCamera').style.display = 'block';
+                document.getElementById('cameraError').style.display = 'none';
+                capturedImageFile = null;
+                
+                await new Promise((resolve, reject) => {
+                    video.onloadedmetadata = () => resolve();
+                    video.onerror = reject;
+                });
+
+                await video.play();
+
+                await new Promise((resolve) => {
+                    const checkDimensions = () => {
+                        if (video.videoWidth > 0 && video.videoHeight > 0 && video.readyState >= 2) {
+                            resolve();
+                        } else {
+                            requestAnimationFrame(checkDimensions);
+                        }
+                    };
+                    checkDimensions();
+                });
+                
+                document.getElementById('btnCapture').style.display = 'block';
+
+            } catch (err) {
+                console.error("Camera error:", err);
+                document.getElementById('cameraError').innerText = "Camera access is unavailable. Please use Upload Image instead.";
+                document.getElementById('cameraError').style.display = 'block';
+            }
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('cameraVideo');
+            if (!video || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return;
+
+            const canvas = document.getElementById('cameraCanvas');
+            const preview = document.getElementById('cameraPreview');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            canvas.toBlob(blob => {
+                if (blob) {
+                    capturedImageFile = new File([blob], "captured_photo.jpg", { type: "image/jpeg" });
+                    
+                    if (videoStream) {
+                        videoStream.getTracks().forEach(track => track.stop());
+                        videoStream = null;
+                    }
+                    video.pause();
+                    video.srcObject = null;
+                    video.style.display = 'none';
+                    
+                    preview.style.display = 'block';
+                    preview.src = canvas.toDataURL('image/jpeg');
+                    
+                    document.getElementById('btnCapture').style.display = 'none';
+                    document.getElementById('btnRetake').style.display = 'block';
+                }
+            }, 'image/jpeg', 0.9);
+        }
+
+        function retakePhoto() {
+            capturedImageFile = null;
+            document.getElementById('cameraPreview').style.display = 'none';
+            document.getElementById('cameraVideo').style.display = 'block';
+            document.getElementById('btnCapture').style.display = 'none';
+            document.getElementById('btnRetake').style.display = 'none';
+            startCamera();
+        }
+
+        function stopCamera() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+            
+            const video = document.getElementById('cameraVideo');
+            if (video) {
+                video.pause();
+                video.srcObject = null;
+            }
+            
+            document.getElementById('cameraVideo').style.display = 'none';
+            document.getElementById('cameraPreview').style.display = 'none';
+            document.getElementById('btnStartCamera').style.display = 'block';
+            document.getElementById('btnCapture').style.display = 'none';
+            document.getElementById('btnRetake').style.display = 'none';
+            document.getElementById('btnStopCamera').style.display = 'none';
+            document.getElementById('cameraError').style.display = 'none';
+        }
+
+        // Recognition Logic
+        let faceMatcher = null;
+        let recogStream = null;
+        let isRecogReady = false;
+        let lastFaceRecogLogTime = 0;
+        let lastFaceRecogPerson = "";
+
+        function logFaceRecognitionActivity(personName, relationship, confidence) {
+            const now = Date.now();
+            if (lastFaceRecogPerson === personName && (now - lastFaceRecogLogTime) < 15000) {
+                return;
+            }
+            lastFaceRecogLogTime = now;
+            lastFaceRecogPerson = personName;
+
+            fetch('/api/activity/log', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    type: 'FACE_RECOGNIZED',
+                    title: 'Recognized ' + personName,
+                    description: 'Recognized ' + personName + (relationship ? ' (' + relationship + ')' : '') + ' with ' + confidence + '% confidence'
+                })
+            }).catch(err => console.warn('Activity logging failed:', err));
+        }
+
+        async function openRecognizeModal() {
+            document.getElementById('recognizeModal').style.display = 'block';
+            document.getElementById('recogStatus').innerText = "Loading AI models and profiles...";
+            document.getElementById('recogResult').style.display = 'none';
+            document.getElementById('btnRecogStart').style.display = 'none';
+            
+            try {
+                await faceapi.nets.tinyFaceDetector.loadFromUri('/models');
+                await faceapi.nets.faceLandmark68Net.loadFromUri('/models');
+                await faceapi.nets.faceRecognitionNet.loadFromUri('/models');
+                
+                const res = await fetch('/api/face-recognition/people');
+                if (!res.ok) throw new Error("Failed to load profiles");
+                
+                const people = await res.json();
+                const labeledDescriptors = [];
+                
+                for (const p of people) {
+                    try {
+                        const img = await faceapi.fetchImage(p.referenceImageUrl);
+                        const detection = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions())
+                                                .withFaceLandmarks().withFaceDescriptor();
+                        
+                        if (detection) {
+                            labeledDescriptors.push(new faceapi.LabeledFaceDescriptors(p.id.toString() + "|" + p.name + "|" + p.relationship, [detection.descriptor]));
+                        }
+                    } catch (e) {
+                        console.error("Failed to load reference for", p.name, e);
+                    }
+                }
+                
+                if (labeledDescriptors.length > 0) {
+                    faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.55); 
+                    document.getElementById('recogStatus').innerText = "Ready. Click Start Camera.";
+                    document.getElementById('btnRecogStart').style.display = 'block';
+                    document.getElementById('btnRecogStart').innerText = "Start Camera";
+                    isRecogReady = true;
+                } else {
+                    document.getElementById('recogStatus').innerText = "No verified profiles available for recognition.";
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('recogStatus').innerText = "Initialization failed. Try again later.";
+            }
+        }
+
+        function closeRecognizeModal() {
+            document.getElementById('recognizeModal').style.display = 'none';
+            stopRecognitionCamera();
+        }
+
+        async function startRecognitionCamera() {
+            if (!isRecogReady) return;
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("Camera not supported");
+                }
+                
+                stopRecognitionCamera();
+                
+                recogStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+                const video = document.getElementById('recogVideo');
+                video.srcObject = recogStream;
+                video.style.display = 'block';
+                
+                document.getElementById('btnRecogStart').style.display = 'none';
+                document.getElementById('btnRecogStop').style.display = 'block';
+                document.getElementById('btnRecogCapture').style.display = 'none';
+                document.getElementById('recogResult').style.display = 'none';
+                document.getElementById('recogStatus').innerText = "Initializing camera...";
+                
+                await new Promise((resolve, reject) => {
+                    video.onloadedmetadata = () => resolve();
+                    video.onerror = reject;
+                });
+                await video.play();
+                
+                document.getElementById('btnRecogCapture').style.display = 'block';
+                document.getElementById('recogStatus').innerText = "Camera ready. Position face and click Capture & Match.";
+            } catch (err) {
+                console.error(err);
+                document.getElementById('recogStatus').innerText = "Camera unavailable.";
+            }
+        }
+
+        function stopRecognitionCamera() {
+            if (recogStream) {
+                recogStream.getTracks().forEach(track => track.stop());
+                recogStream = null;
+            }
+            const video = document.getElementById('recogVideo');
+            if (video) {
+                video.pause();
+                video.srcObject = null;
+                video.style.display = 'none';
+            }
+            if (isRecogReady) {
+                document.getElementById('btnRecogStart').style.display = 'block';
+            }
+            document.getElementById('btnRecogStop').style.display = 'none';
+            document.getElementById('btnRecogCapture').style.display = 'none';
+        }
+
+        async function captureRecognition() {
+            document.getElementById('recogStatus').innerText = "Analyzing face...";
+            const video = document.getElementById('recogVideo');
+            
+            if (!video || video.videoWidth === 0) return;
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            try {
+                const detections = await faceapi.detectAllFaces(canvas, new faceapi.TinyFaceDetectorOptions())
+                                        .withFaceLandmarks().withFaceDescriptors();
+                                        
+                if (detections.length === 0) {
+                    document.getElementById('recogStatus').innerText = "No face detected. Please position the person clearly in the camera.";
+                    return;
+                }
+                if (detections.length > 1) {
+                    document.getElementById('recogStatus').innerText = "Please ensure only one person is visible in the camera.";
+                    return;
+                }
+                
+                const result = faceMatcher.findBestMatch(detections[0].descriptor);
+                const resultBox = document.getElementById('recogResult');
+                resultBox.style.display = 'block';
+                
+                if (result.label === 'unknown' || result.distance > 0.55) {
+                    resultBox.style.borderLeftColor = 'var(--error-main)';
+                    document.getElementById('recogName').innerText = "Person not recognized";
+                    document.getElementById('recogRel').innerText = "This face did not match any verified person in your directory.";
+                    document.getElementById('recogConf').innerText = "";
+                    document.getElementById('recogStatus').innerText = "Match inconclusive.";
+                } else {
+                    resultBox.style.borderLeftColor = 'var(--success-main)';
+                    const parts = result.label.split('|');
+                    document.getElementById('recogName').innerText = "Match found: " + parts[1];
+                    document.getElementById('recogRel').innerText = "Relationship: " + parts[2];
+                    
+                    const confidence = Math.max(0, Math.round((1 - result.distance) * 100));
+                    document.getElementById('recogConf').innerText = "Match confidence: " + confidence + "%";
+                    document.getElementById('recogStatus').innerText = "Recognition successful!";
+                    
+                    logFaceRecognitionActivity(parts[1], parts[2], confidence);
+                }
+                
+                stopRecognitionCamera();
+                document.getElementById('btnRecogStart').innerText = "Try Again";
+                
+            } catch (err) {
+                console.error(err);
+                document.getElementById('recogStatus').innerText = "Error analyzing face.";
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchPeople();
+        });
+    </script>
+</body>
+</html>

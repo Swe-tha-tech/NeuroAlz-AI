@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mind Games | NeuroAlz AI</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        
+        .game-card {
+            background-color: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            border: 1px solid var(--border-color);
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--brand-primary);
+        }
+
+        .game-icon-wrapper {
+            width: 72px;
+            height: 72px;
+            border-radius: var(--radius-full);
+            background: var(--brand-soft);
+            color: var(--brand-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto;
+            transition: all 0.25s ease;
+        }
+
+        .game-card:hover .game-icon-wrapper {
+            background: var(--brand-primary);
+            color: #ffffff;
+            transform: scale(1.05);
+        }
+
+        .game-card h3 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .game-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            flex-grow: 1;
+            margin: 0;
+        }
+
+        .game-tag {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--brand-primary);
+            background: var(--lavender-soft);
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius-full);
+            margin: 0 auto;
+        }
+        
+        .play-btn {
+            background-color: var(--brand-primary);
+            color: white;
+            padding: 0.85rem 1.75rem;
+            border-radius: var(--radius-md);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(82, 119, 215, 0.2);
+        }
+        
+        .play-btn:hover {
+            background-color: var(--brand-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(82, 119, 215, 0.3);
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-brain"></i> NeuroAlz AI</h2>
+            <p>Memory Care & Support</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/patient/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/patient/people"><i class="fa-solid fa-users"></i> People</a></li>
+            <li><a href="/patient/mind-games" class="active"><i class="fa-solid fa-gamepad"></i> Mind Games</a></li>
+            <li><a href="/patient/reminders"><i class="fa-solid fa-pills"></i> Reminders</a></li>
+            <li><a href="/patient/progress"><i class="fa-solid fa-chart-line"></i> Progress</a></li>
+            <li><a href="/patient/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/patient/profile"><i class="fa-solid fa-user"></i> Profile</a></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div class="welcome-text">
+                <h1>Mind Games</h1>
+                <p>Gentle, relaxing exercises to support memory, visual focus, and cognitive engagement.</p>
+            </div>
+            <a href="/patient/dashboard" class="btn btn-secondary">
+                <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </section>
+
+        <section class="games-grid">
+            
+            <div class="game-card">
+                <span class="game-tag">Memory & Pairs</span>
+                <div class="game-icon-wrapper">
+                    <i class="fa-solid fa-puzzle-piece"></i>
+                </div>
+                <h3>Memory Match</h3>
+                <p>Flip cards to find and match pairs of familiar symbols. Calming and engaging.</p>
+                <a href="/patient/mind-games/memory-match" class="play-btn">
+                    <i class="fa-solid fa-play"></i> Play Game
+                </a>
+            </div>
+
+            <div class="game-card">
+                <span class="game-tag">Recall & Focus</span>
+                <div class="game-icon-wrapper">
+                    <i class="fa-solid fa-arrow-down-1-9"></i>
+                </div>
+                <h3>Sequence Recall</h3>
+                <p>Observe the ordered symbols and recreate the sequence from memory at your own pace.</p>
+                <a href="/patient/mind-games/sequence-recall" class="play-btn">
+                    <i class="fa-solid fa-play"></i> Play Game
+                </a>
+            </div>
+            
+            <div class="game-card">
+                <span class="game-tag">Visual Perception</span>
+                <div class="game-icon-wrapper">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </div>
+                <h3>Find the Different</h3>
+                <p>Scan a peaceful grid of symbols to find the single element that is unique.</p>
+                <a href="/patient/mind-games/find-different" class="play-btn">
+                    <i class="fa-solid fa-play"></i> Play Game
+                </a>
+            </div>
+
+            <div class="game-card">
+                <span class="game-tag">Direction & Motor</span>
+                <div class="game-icon-wrapper">
+                    <i class="fa-solid fa-arrow-pointer"></i>
+                </div>
+                <h3>Arrow Clear</h3>
+                <p>Identify and tap arrows that point in the requested target direction.</p>
+                <a href="/patient/mind-games/arrow-clear" class="play-btn">
+                    <i class="fa-solid fa-play"></i> Play Game
+                </a>
+            </div>
+            
+            <div class="game-card">
+                <span class="game-tag">Visual Memory</span>
+                <div class="game-icon-wrapper">
+                    <i class="fa-solid fa-shapes"></i>
+                </div>
+                <h3>Pattern Recall</h3>
+                <p>Memorize an arrangement of visual shapes and reconstruct the pattern.</p>
+                <a href="/patient/mind-games/pattern-recall" class="play-btn">
+                    <i class="fa-solid fa-play"></i> Play Game
+                </a>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+    </script>
+</body>
+</html>

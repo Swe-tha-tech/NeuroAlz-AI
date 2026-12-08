@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medication Management | NeuroAlz AI Caregiver</title>
+    <meta name="description" content="Manage prescriptions, schedules, and monitor patient medication adherence.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        .patient-select-panel {
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            padding: 24px 28px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            margin-bottom: 28px;
+        }
+
+        .patient-select-panel h2 {
+            font-size: 1.25rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #patient-cards {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .patient-card {
+            padding: 14px 20px;
+            border: 1.5px solid var(--border-input);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            background: #FFFFFF;
+            min-width: 180px;
+            text-align: left;
+            transition: all var(--transition-fast);
+        }
+
+        .patient-card:hover {
+            border-color: var(--brand-primary);
+            background: var(--surface-soft-blue);
+        }
+
+        .patient-card.selected {
+            background: var(--brand-primary);
+            color: #FFFFFF;
+            border-color: var(--brand-primary);
+            box-shadow: 0 4px 10px rgba(82, 119, 215, 0.25);
+        }
+
+        .patient-card.selected small {
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .medication-card {
+            background: var(--surface-card);
+            border-radius: var(--radius-lg);
+            padding: 24px 28px;
+            margin-bottom: 18px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-card);
+            position: relative;
+        }
+
+        .medication-card h3 {
+            margin-top: 0;
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            margin-bottom: 12px;
+            padding-right: 120px;
+        }
+
+        .medication-status-pill {
+            position: absolute;
+            top: 24px;
+            right: 28px;
+            padding: 4px 12px;
+            border-radius: var(--radius-pill);
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .status-active { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+        .status-inactive { background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); }
+
+        .med-actions {
+            margin-top: 16px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-edit { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; padding: 7px 16px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+        .btn-edit:hover { background: #FDE68A; }
+
+        .btn-disable { background: #F1F4F8; color: var(--text-secondary); border: 1px solid var(--border-subtle); padding: 7px 16px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+        .btn-disable:hover { background: #E2E8F0; }
+
+        .btn-enable { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); padding: 7px 16px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+        .btn-enable:hover { background: var(--success-main); color: #fff; }
+
+        .btn-delete { background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); padding: 7px 16px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+        .btn-delete:hover { background: var(--error-main); color: #fff; }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            background-color: rgba(37, 50, 74, 0.45);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-content {
+            background-color: var(--surface-card);
+            margin: 60px auto;
+            padding: 32px;
+            border-radius: var(--radius-lg);
+            width: 90%;
+            max-width: 520px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-card);
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 24px;
+            color: var(--text-muted);
+            font-size: 28px;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close-btn:hover { color: var(--text-primary); }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Caregiver Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-user-doctor"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Caregiver</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/caregiver/dashboard"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/caregiver/patients"><i class="fa-solid fa-users"></i> My Patients</a></li>
+            <li><a href="/caregiver/activities"><i class="fa-solid fa-chart-line"></i> Activities</a></li>
+            <li><a href="/caregiver/medications" class="active"><i class="fa-solid fa-pills"></i> Medications</a></li>
+            <li><a href="/caregiver/location-alerts"><i class="fa-solid fa-location-dot"></i> Location Alerts</a></li>
+            <li><a href="/caregiver/reports"><i class="fa-solid fa-file-medical"></i> Reports</a></li>
+            <li><a href="/caregiver/notifications"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+            <li><a href="/caregiver/people-approval"><i class="fa-solid fa-user-check"></i> People Approval</a></li>
+            <li><a href="/caregiver/geofence"><i class="fa-solid fa-map-location-dot"></i> Safety Zone</a></li>
+            <li><a href="/caregiver/link-patient"><i class="fa-solid fa-link"></i> Link Patient</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section">
+            <div class="welcome-text">
+                <h1>Medication Monitoring & Management</h1>
+                <p>Configure prescriptions, set schedule times, and review intake logs.</p>
+            </div>
+            <div class="stat-badge">
+                <i class="fa-solid fa-prescription-bottle-medical"></i> Caregiver Tools
+            </div>
+        </section>
+
+        <!-- Patient Selector -->
+        <section class="patient-select-panel">
+            <h2><i class="fa-solid fa-user-check"></i> Choose Patient</h2>
+            <div id="patient-cards">
+                <p style="color: var(--text-secondary);">Loading linked patients...</p>
+            </div>
+        </section>
+
+        <!-- Active Patient Medications Section -->
+        <section id="medication-list-section" style="display: none;">
+            <div class="panel-card" style="margin-bottom: 28px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+                    <h2 id="med-list-title" style="margin: 0;"><i class="fa-solid fa-pills"></i> Medications</h2>
+                    <button type="button" class="card-btn" style="width: auto; padding: 10px 20px;" onclick="openAddModal()">
+                        <i class="fa-solid fa-plus"></i> Add Medication
+                    </button>
+                </div>
+                
+                <div id="medications-container">
+                    <!-- Med cards injected here -->
+                </div>
+            </div>
+            
+            <!-- Medication History Table -->
+            <div class="panel-card">
+                <h2><i class="fa-solid fa-clock-rotate-left"></i> Medication Intake History</h2>
+                <div style="overflow-x: auto;">
+                    <table class="data-table" id="historyTable" aria-label="Medication Log History">
+                        <thead>
+                            <tr>
+                                <th scope="col">Medication</th>
+                                <th scope="col">Dosage</th>
+                                <th scope="col">Scheduled Date</th>
+                                <th scope="col">Scheduled Time</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Recorded Response</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--text-secondary);">Select a patient to view history.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Form -->
+    <div id="medication-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()" aria-label="Close modal">&times;</span>
+            <h2 id="modal-title" style="margin-bottom: 20px; font-size: 1.35rem;">Add Medication</h2>
+            <form id="medication-form">
+                <input type="hidden" id="med-id">
+                
+                <div class="form-group">
+                    <label for="med-name" class="form-label">Medication Name</label>
+                    <input type="text" id="med-name" class="form-control" required placeholder="e.g. Donepezil">
+                </div>
+                
+                <div class="form-group">
+                    <label for="med-dosage" class="form-label">Dosage</label>
+                    <input type="text" id="med-dosage" class="form-control" required placeholder="e.g. 10 mg">
+                </div>
+                
+                <div class="form-group">
+                    <label for="med-frequency" class="form-label">Frequency</label>
+                    <select id="med-frequency" class="form-control" required>
+                        <option value="ONCE_DAILY">Once daily</option>
+                        <option value="TWICE_DAILY">Twice daily</option>
+                        <option value="THREE_TIMES_DAILY">Three times daily</option>
+                        <option value="AS_NEEDED">As needed</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="reminder-time-group">
+                    <label for="med-time" class="form-label">Reminder Time</label>
+                    <input type="time" id="med-time" class="form-control">
+                </div>
+                
+                <div class="form-group">
+                    <label for="med-instructions" class="form-label">Instructions (Optional)</label>
+                    <textarea id="med-instructions" class="form-control" rows="3" placeholder="e.g. Take with water after breakfast"></textarea>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn-disable" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="card-btn" style="width: auto; padding: 10px 24px;">Save Medication</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentPatientId = null;
+        let medications = [];
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetch('/api/caregiver/patients')
+                .then(r => r.json())
+                .then(data => {
+                    const container = document.getElementById('patient-cards');
+                    container.innerHTML = '';
+                    if (data.length === 0) {
+                        container.innerHTML = '<p style="color: var(--text-secondary);">No linked patients found. Please link a patient first.</p>';
+                        return;
+                    }
+                    data.forEach(p => {
+                        const card = document.createElement('div');
+                        card.className = 'patient-card';
+                        card.innerHTML = `<strong>${escapeHtml(p.name)}</strong><br><small style="color: var(--text-secondary); font-size: 0.85rem;">View Medications</small>`;
+                        card.onclick = () => selectPatient(p.id, p.name, card);
+                        container.appendChild(card);
+                    });
+                });
+        });
+
+        function selectPatient(id, name, cardElement) {
+            currentPatientId = id;
+            document.querySelectorAll('.patient-card').forEach(c => c.classList.remove('selected'));
+            cardElement.classList.add('selected');
+            document.getElementById('medication-list-section').style.display = 'block';
+            document.getElementById('med-list-title').innerHTML = `<i class="fa-solid fa-pills"></i> Medications for ${escapeHtml(name)}`;
+            loadMedications();
+            loadHistory();
+        }
+
+        function loadMedications() {
+            if (!currentPatientId) return;
+            fetch(`/api/medications/patient/${currentPatientId}`)
+                .then(r => r.json())
+                .then(data => {
+                    medications = data;
+                    renderMedications();
+                });
+        }
+        
+        function formatTime(t) {
+            if(!t) return '';
+            const parts = t.split(':');
+            const h = parseInt(parts[0], 10);
+            const m = parts[1];
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const hr = h % 12 || 12;
+            return `${hr}:${m} ${ampm}`;
+        }
+        
+        function loadHistory() {
+            if (!currentPatientId) return;
+            fetch(`/api/medication-logs/patient/${currentPatientId}`)
+                .then(r => r.json())
+                .then(data => {
+                    const tbody = document.querySelector('#historyTable tbody');
+                    tbody.innerHTML = '';
+                    if (data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--text-secondary);">No medication logs found for this patient.</td></tr>';
+                        return;
+                    }
+                    data.forEach(log => {
+                        let badgeClass = 'status-badge info';
+                        if(log.status === 'TAKEN') badgeClass = 'status-badge success';
+                        if(log.status === 'SKIPPED') badgeClass = 'status-badge warning';
+                        if(log.status === 'MISSED') badgeClass = 'status-badge error';
+                        
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td><strong>${escapeHtml(log.medicationName)}</strong></td>
+                            <td>${escapeHtml(log.dosage)}</td>
+                            <td>${escapeHtml(log.scheduledDate)}</td>
+                            <td>${escapeHtml(formatTime(log.scheduledTime))}</td>
+                            <td><span class="${badgeClass}">${escapeHtml(log.status)}</span></td>
+                            <td style="color: var(--text-secondary);">${log.respondedAt ? new Date(log.respondedAt + 'Z').toLocaleString() : '—'}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                });
+        }
+
+        function renderMedications() {
+            const container = document.getElementById('medications-container');
+            container.innerHTML = '';
+            if (medications.length === 0) {
+                container.innerHTML = '<div class="placeholder-container" style="min-height: 140px; padding: 20px;"><p style="margin: 0; color: var(--text-secondary);">No medications added yet for this patient.</p></div>';
+                return;
+            }
+            
+            medications.forEach(med => {
+                const isNeed = med.frequency === 'AS_NEEDED';
+                const timeStr = isNeed ? 'As needed' : (med.reminderTime ? formatTime(med.reminderTime) : 'Not set');
+                
+                const card = document.createElement('div');
+                card.className = 'medication-card';
+                card.innerHTML = `
+                    <h3>${escapeHtml(med.name)}</h3>
+                    <div class="medication-status-pill ${med.active ? 'status-active' : 'status-inactive'}">${med.active ? 'Active' : 'Inactive'}</div>
+                    <p style="margin-bottom: 4px;"><strong>Dosage:</strong> ${escapeHtml(med.dosage)}</p>
+                    <p style="margin-bottom: 4px;"><strong>Frequency:</strong> ${escapeHtml(formatFreq(med.frequency))}</p>
+                    <p style="margin-bottom: 4px;"><strong>Reminder Time:</strong> ${escapeHtml(timeStr)}</p>
+                    <p style="margin-bottom: 12px;"><strong>Instructions:</strong> ${escapeHtml(med.instructions || 'None')}</p>
+                    <div class="med-actions">
+                        <button type="button" class="btn-edit" onclick="openEditModal(${med.id})"><i class="fa-solid fa-pen"></i> Edit</button>
+                        ${med.active ? 
+                            `<button type="button" class="btn-disable" onclick="toggleActive(${med.id}, false)"><i class="fa-solid fa-ban"></i> Disable</button>` : 
+                            `<button type="button" class="btn-enable" onclick="toggleActive(${med.id}, true)"><i class="fa-solid fa-check"></i> Enable</button>`
+                        }
+                        <button type="button" class="btn-delete" onclick="deleteMedication(${med.id})"><i class="fa-solid fa-trash"></i> Delete</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function formatFreq(f) {
+            return f ? f.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : '';
+        }
+
+        function toggleActive(medId, activate) {
+            const url = `/api/medications/${medId}/${activate ? 'enable' : 'disable'}`;
+            fetch(url, { method: 'POST' })
+                .then(r => {
+                    if (r.ok) loadMedications();
+                    else alert('Failed to update medication status');
+                });
+        }
+
+        function deleteMedication(medId) {
+            if(confirm("Are you sure you want to delete this medication?")) {
+                fetch(`/api/medications/${medId}`, { method: 'DELETE' })
+                    .then(r => {
+                        if (r.ok) loadMedications();
+                        else alert('Failed to delete medication');
+                    });
+            }
+        }
+
+        const modal = document.getElementById('medication-modal');
+        const form = document.getElementById('medication-form');
+
+        document.getElementById('med-frequency').addEventListener('change', function() {
+            if (this.value === 'AS_NEEDED') {
+                document.getElementById('reminder-time-group').style.display = 'none';
+                document.getElementById('med-time').removeAttribute('required');
+            } else {
+                document.getElementById('reminder-time-group').style.display = 'block';
+                document.getElementById('med-time').setAttribute('required', 'required');
+            }
+        });
+
+        function openAddModal() {
+            document.getElementById('modal-title').innerText = 'Add Medication';
+            form.reset();
+            document.getElementById('med-id').value = '';
+            document.getElementById('reminder-time-group').style.display = 'block';
+            document.getElementById('med-time').setAttribute('required', 'required');
+            modal.style.display = 'block';
+        }
+
+        function openEditModal(id) {
+            const med = medications.find(m => m.id === id);
+            if (!med) return;
+            
+            document.getElementById('modal-title').innerText = 'Edit Medication';
+            document.getElementById('med-id').value = med.id;
+            document.getElementById('med-name').value = med.name;
+            document.getElementById('med-dosage').value = med.dosage;
+            document.getElementById('med-frequency').value = med.frequency;
+            document.getElementById('med-time').value = med.reminderTime ? med.reminderTime.substring(0,5) : '';
+            document.getElementById('med-instructions').value = med.instructions || '';
+            
+            if (med.frequency === 'AS_NEEDED') {
+                document.getElementById('reminder-time-group').style.display = 'none';
+                document.getElementById('med-time').removeAttribute('required');
+            } else {
+                document.getElementById('reminder-time-group').style.display = 'block';
+                document.getElementById('med-time').setAttribute('required', 'required');
+            }
+            
+            modal.style.display = 'block';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('med-id').value;
+            let timeVal = document.getElementById('med-time').value;
+            if (timeVal && timeVal.length === 5) timeVal += ':00';
+            
+            const payload = {
+                name: document.getElementById('med-name').value,
+                dosage: document.getElementById('med-dosage').value,
+                frequency: document.getElementById('med-frequency').value,
+                reminderTime: document.getElementById('med-frequency').value === 'AS_NEEDED' ? null : timeVal,
+                instructions: document.getElementById('med-instructions').value
+            };
+            
+            const url = id ? `/api/medications/${id}` : `/api/medications/patient/${currentPatientId}`;
+            const method = id ? 'PUT' : 'POST';
+            
+            fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).then(async r => {
+                if (r.ok) {
+                    closeModal();
+                    loadMedications();
+                } else {
+                    const msg = await r.text();
+                    alert("Error saving medication: " + msg);
+                }
+            });
+        });
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+    </script>
+</body>
+</html>

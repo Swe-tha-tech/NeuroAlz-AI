@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caregiver Dashboard | NeuroAlz AI</title>
+    <meta name="description" content="Central caregiver workspace for monitoring linked Alzheimer's patients, routines, and safety alerts.">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Caregiver Navigation">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-user-doctor"></i> NeuroAlz AI</h2>
+            <span class="sidebar-role-badge">Caregiver</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="/caregiver/dashboard" class="active"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+            <li><a href="/caregiver/patients"><i class="fa-solid fa-users"></i> My Patients</a></li>
+            <li><a href="/caregiver/activities"><i class="fa-solid fa-chart-line"></i> Activities</a></li>
+            <li><a href="/caregiver/medications"><i class="fa-solid fa-pills"></i> Medications</a></li>
+            <li><a href="/caregiver/location-alerts"><i class="fa-solid fa-location-dot"></i> Location Alerts</a></li>
+            <li><a href="/caregiver/reports"><i class="fa-solid fa-file-medical"></i> Reports</a></li>
+            <li>
+                <a href="/caregiver/notifications">
+                    <i class="fa-solid fa-bell"></i> Notifications 
+                    <span class="badge" id="caregiverNotificationBadge" th:if="${unreadNotificationCount != null && unreadNotificationCount > 0}" th:text="${unreadNotificationCount}">0</span>
+                </a>
+            </li>
+            <li>
+                <a href="/caregiver/people-approval">
+                    <i class="fa-solid fa-user-check"></i> People Approval 
+                    <span class="badge badge-info" th:if="${pendingPeopleCount > 0}" th:text="${pendingPeopleCount}">0</span>
+                </a>
+            </li>
+            <li><a href="/caregiver/geofence"><i class="fa-solid fa-map-location-dot"></i> Safety Zone</a></li>
+            <li><a href="/caregiver/link-patient"><i class="fa-solid fa-link"></i> Link Patient</a></li>
+            <li class="sidebar-divider"></li>
+            <li><a href="/logout" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Navigation Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <section class="welcome-section">
+            <div class="welcome-text">
+                <h1>Welcome back, <span th:text="${fullName}">Caregiver</span></h1>
+                <p>Real-time oversight and routine management for your linked patients.</p>
+            </div>
+            <div class="stat-badge">
+                <i class="fa-solid fa-user-group"></i> Total Patients: <span th:text="${patientCount}">0</span>
+            </div>
+        </section>
+
+        <section class="dashboard-grid">
+            
+            <div class="feature-card">
+                <i class="fa-solid fa-users" aria-hidden="true"></i>
+                <h3>My Patients</h3>
+                <p>View linked profiles, patient codes, and health background details.</p>
+                <a href="/caregiver/patients" class="card-btn">
+                    <i class="fa-solid fa-arrow-right"></i> View Patients
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+                <h3>Patient Activities</h3>
+                <p>Track memory game completions, logins, and daily routine events.</p>
+                <a href="/caregiver/activities" class="card-btn">
+                    <i class="fa-solid fa-eye"></i> Monitor Activities
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-pills" aria-hidden="true"></i>
+                <h3>Medications</h3>
+                <p>Schedule prescriptions and monitor daily Take/Skip adherence status.</p>
+                <a href="/caregiver/medications" class="card-btn">
+                    <i class="fa-solid fa-calendar-days"></i> Manage Prescriptions
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                <h3>Location Alerts</h3>
+                <p>Review real-time safety perimeter notifications and status history.</p>
+                <a href="/caregiver/location-alerts" class="card-btn">
+                    <i class="fa-solid fa-bell"></i> View Alerts
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-file-medical" aria-hidden="true"></i>
+                <h3>Reports</h3>
+                <p>Generate 7-day, 30-day, and custom activity reports with export options.</p>
+                <a href="/caregiver/reports" class="card-btn">
+                    <i class="fa-solid fa-chart-pie"></i> View Reports
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-link" aria-hidden="true"></i>
+                <h3>Link Patient</h3>
+                <p>Connect a new patient securely using their private Patient Code.</p>
+                <a href="/caregiver/link-patient" class="card-btn card-btn-outline">
+                    <i class="fa-solid fa-plus"></i> Link Patient
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+                <h3>People Approval</h3>
+                <p>Review and verify familiar faces uploaded by patients (<span th:text="${pendingPeopleCount}">0</span> pending).</p>
+                <a href="/caregiver/people-approval" class="card-btn">
+                    <i class="fa-solid fa-check-double"></i> Review People
+                </a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+                <h3>Safety Zone</h3>
+                <p>Set a safe geographical perimeter and receive boundary breach alerts.</p>
+                <a href="/caregiver/geofence" class="card-btn">
+                    <i class="fa-solid fa-compass"></i> Configure Zone
+                </a>
+            </div>
+
+        </section>
+
+        <!-- Linked Patients Summary Table -->
+        <section class="table-section">
+            <h2><i class="fa-solid fa-hospital-user"></i> Linked Patients Status</h2>
+            <div style="overflow-x: auto;">
+                <table class="data-table" aria-label="Linked Patients Overview">
+                    <thead>
+                        <tr>
+                            <th scope="col">Patient Name</th>
+                            <th scope="col">Patient Code</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Last Activity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patients-table-body">
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: var(--text-secondary); padding: 24px;">
+                                <i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i> Loading patient overview...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+
+        // Fetch linked patients
+        document.addEventListener('DOMContentLoaded', () => {
+            fetch('/api/caregiver/patients')
+                .then(response => {
+                    if(!response.ok) throw new Error("Failed to fetch patients");
+                    return response.json();
+                })
+                .then(data => {
+                    const tableBody = document.getElementById('patients-table-body');
+                    tableBody.innerHTML = '';
+                    
+                    if (data.length === 0) {
+                        tableBody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-secondary); padding: 32px;"><i class="fa-solid fa-user-slash" style="font-size: 2rem; color: var(--text-muted); display: block; margin-bottom: 12px;"></i>No patients linked yet. Click "Link Patient" to connect a patient.</td></tr>';
+                        return;
+                    }
+
+                    data.forEach(patient => {
+                        const row = document.createElement('tr');
+                        const hasActivity = patient.status && !patient.status.includes('No activity');
+                        row.innerHTML = `
+                            <td><strong>${escapeHtml(patient.name || 'Unnamed')}</strong></td>
+                            <td><span style="font-family: monospace; background: var(--bg-primary); padding: 2px 8px; border-radius: 4px; border: 1px solid var(--border-subtle);">${escapeHtml(patient.code || '—')}</span></td>
+                            <td><span class="${hasActivity ? 'status-badge success' : 'status-badge info'}">${escapeHtml(patient.status)}</span></td>
+                            <td style="color: var(--text-secondary);">${escapeHtml(patient.lastActivity)}</td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error fetching patients:', error);
+                    document.getElementById('patients-table-body').innerHTML = 
+                        '<tr><td colspan="4" style="text-align: center; color: var(--error-main); padding: 24px;"><i class="fa-solid fa-triangle-exclamation" style="margin-right: 6px;"></i> Error loading patients. Please refresh the page.</td></tr>';
+                });
+
+            // Fetch unread notification count
+            fetch('/api/notifications/unread-count')
+                .then(res => res.ok ? res.json() : null)
+                .then(data => {
+                    if (data && typeof data.count === 'number') {
+                        const badge = document.getElementById('caregiverNotificationBadge');
+                        if (badge) {
+                            if (data.count > 0) {
+                                badge.textContent = data.count;
+                                badge.style.display = 'inline-flex';
+                            } else {
+                                badge.style.display = 'none';
+                            }
+                        }
+                    }
+                })
+                .catch(() => {});
+        });
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+    </script>
+</body>
+</html>
